@@ -15,10 +15,14 @@ test("property inquiry validates explicit consent, email, phone and property", (
     assert.throws(()=>inquiry.parsePropertyInquiry({...input,...patch}));
   }
   const payload = inquiry.propertyInquiryPayload(lead,{codigo:"AP123",slug:"ap123",titulo:"Titulo real"});
-  assert.equal(payload.payload.conversion_identifier,"inglaterra-premium-contato-imovel");
+  assert.ok(payload);
+  assert.equal(payload.payload.conversion_identifier,"site-premium-interesse-locacao");
+  assert.equal(payload.payload.cf_marca_de_origem,"Premium");
+  assert.equal(payload.payload.cf_mensagem_do_interessado,input.message);
   assert(payload.payload.tags.includes("imovel:AP123"));
   assert(payload.payload.tags.includes("finalidade:locacao"));
-  assert.equal(payload.payload.legal_bases[0].status,"granted");
+  assert.equal("legal_bases" in payload.payload,false);
+  assert.equal(inquiry.propertyInquiryPayload({...lead,foco:null},{codigo:"AP123",slug:"ap123",titulo:"Real"}),null);
 });
 
 function harness(configured = true, exists = true, status = 200) {
@@ -28,6 +32,7 @@ function harness(configured = true, exists = true, status = 200) {
     module:mod,exports:mod.exports,Buffer,URL,SyntaxError,Error,console:{error(){}},
     process:{env:configured ? {RD_STATION_API_KEY:"test",DATABASE_URL:"test"} : {}},
     require(name:string) {
+      if(name.endsWith("/rd-policy")) return {rdEventEnabled:()=>true,rdEventIdentifier:(v:any)=>v?.payload?.conversion_identifier};
       if(name.endsWith("/runtime-policy")) return {productionEffectsAllowed:()=>true};
       if(name==="next/server") return {NextResponse:{json:Response.json}};
       if(name==="@/lib/property-inquiry") return inquiry;

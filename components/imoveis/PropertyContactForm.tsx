@@ -1,11 +1,11 @@
 "use client";
-
+import { PreferenceLinks } from "@/components/analytics/PreferenceLinks";
+import { getVisitAttribution } from "@/lib/lead-attribution";
 import { useRef, useState } from "react";
 import { PropertyContactButton, recordPropertyContactClick } from "@/components/analytics/PropertyContactButton";
 import { brazilianPhone, propertyContactUrl, propertyWhatsappTarget } from "@/lib/property-contact";
 import { INQUIRY_CONSENT } from "@/lib/property-inquiry";
 import { PRIVACY_POLICY_PATH, PRIVACY_POLICY_TITLE } from "@/lib/privacy-policy";
-
 export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foco }: {
   imovelId: string; whatsappHref: string | null; context: string; slug: string; foco?: "locacao" | "venda" | null;
 }) {
@@ -17,7 +17,6 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
   const target = propertyWhatsappTarget(whatsappHref);
   if (!target || !whatsappHref) return <PropertyContactButton imovelId={imovelId} />;
   const inputClass = "w-full border border-white/20 bg-white/10 px-3.5 py-3 text-copy text-white outline-none placeholder:text-white/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terra-light";
-
   return <form className="flex flex-col gap-3.5" aria-busy={pending} onSubmit={async event => {
     event.preventDefault();
     if (submitting.current) return;
@@ -41,9 +40,10 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
     recordPropertyContactClick(imovelId, true);
     window.open(href, "_blank", "noopener,noreferrer");
     try {
+      if (!String(data.get("email") ?? "").trim()) { setSuccess("Continue o atendimento pelo WhatsApp."); return; }
       const response = await fetch("/api/imoveis/contato", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contact, email: data.get("email"), consent: true, slug, foco }),
+        body: JSON.stringify({ ...contact, email: data.get("email"), consent: true, slug, foco: data.get("foco") || foco, attribution: getVisitAttribution() }),
       });
       const body = await response.json().catch(() => null);
       if (response.status === 200 && body?.ok === true) setSuccess("Cadastro realizado. Conclua a conversa no WhatsApp.");
@@ -57,6 +57,13 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
   }}>
     <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3.5 border-0 p-0">
     <legend className="sr-only">Contato sobre o imóvel</legend>
+    <label className="block text-detail text-white">Interesse
+      <select name="foco" defaultValue={foco ?? ""} className={inputClass}>
+        <option className="bg-navy" value="">Selecione compra ou locação</option>
+        <option className="bg-navy" value="venda">Compra</option>
+        <option className="bg-navy" value="locacao">Locação</option>
+      </select>
+    </label>
     <label className="block"><span className="sr-only">Seu nome</span>
       <input className={inputClass} name="name" placeholder="Seu nome" autoComplete="name" required minLength={2} maxLength={120} />
     </label>
@@ -67,7 +74,7 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
       <textarea className={`${inputClass} resize-none`} name="message" defaultValue={target.searchParams.get("text") ?? ""} required maxLength={2000} rows={3} />
     </label>
     <label className="block"><span className="sr-only">E-mail</span>
-      <input className={inputClass} name="email" type="email" placeholder="E-mail" autoComplete="email" required maxLength={254} />
+      <input className={inputClass} name="email" type="email" placeholder="E-mail (opcional)" autoComplete="email" maxLength={254} />
     </label>
     <label className="flex items-start gap-2 text-detail leading-relaxed text-white/75">
       <input className="mt-1 shrink-0 accent-terra" name="consent" type="checkbox" required />
@@ -77,6 +84,7 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
     </fieldset>
     {error && <p role="alert" className="text-detail text-white">{error}</p>}
     {success && <p role="status" className="text-detail text-white">{success}</p>}
+    <PreferenceLinks journeys={foco === "locacao" ? ["locacao"] : foco === "venda" ? ["compra"] : ["compra", "locacao"]} dark />
     {continuation && <a className="text-detail text-white underline underline-offset-4" href={continuation} target="_blank" rel="noopener noreferrer">Abrir conversa no WhatsApp</a>}
   </form>;
 }

@@ -1,12 +1,11 @@
+import { rdEventEnabled, rdEventIdentifier } from "@/lib/rd-policy";
 import { productionEffectsAllowed } from "@/lib/runtime-policy";
 import { NextResponse } from "next/server";
 import { INQUIRY_CONSENT, INQUIRY_CONSENT_VERSION, parsePropertyInquiry, propertyInquiryPayload } from "@/lib/property-inquiry";
 import { deliverRdContact } from "@/lib/rd-contact-store";
 import { getImovelBySlug } from "@/lib/queries/imoveis";
-
 export const runtime = "nodejs";
 export const maxDuration = 30;
-
 export async function POST(request: Request) {
   if (!productionEffectsAllowed()) return NextResponse.json({ ok: false, message: "Recurso indisponível neste ambiente de testes." }, { status: 503 });
   const reply = (message: string, status: number) => NextResponse.json({ ok: false, message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -34,10 +33,13 @@ export async function POST(request: Request) {
   try {
     const property = await getImovelBySlug(lead.slug);
     if (!property) return reply("Imóvel indisponível para cadastro.", 404);
+    const payload = propertyInquiryPayload(lead, property);
+    if (!payload) return reply("Informe compra ou locação. Você pode continuar pelo WhatsApp.", 400);
+    if (!rdEventEnabled(rdEventIdentifier(payload))) return reply("Cadastro RD desativado. Você pode continuar pelo WhatsApp.", 503);
     const result = await deliverRdContact(request, {
       fingerprint: JSON.stringify([INQUIRY_CONSENT_VERSION, lead.email, lead.phone, property.id, lead.foco]),
       consentVersion: INQUIRY_CONSENT_VERSION, consent: INQUIRY_CONSENT,
-      payload: propertyInquiryPayload(lead, property),
+      payload,
     }, apiKey);
     return NextResponse.json({ ok: result.status === 200, pending: result.status === 202, message: result.message }, {
       status: result.status, headers: { "Cache-Control": "no-store", ...(result.retry ? { "Retry-After": String(result.retry) } : {}) },

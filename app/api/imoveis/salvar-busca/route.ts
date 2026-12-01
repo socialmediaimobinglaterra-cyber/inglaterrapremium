@@ -2,10 +2,8 @@ import { productionEffectsAllowed } from "@/lib/runtime-policy";
 import { NextResponse } from "next/server";
 import { parseSavedSearch } from "@/lib/saved-search";
 import { deliverSavedSearch } from "@/lib/saved-search-store";
-
 export const runtime = "nodejs";
 export const maxDuration = 30;
-
 export async function POST(request: Request) {
   if (!productionEffectsAllowed()) return NextResponse.json({ ok: false, message: "Recurso indisponível neste ambiente de testes." }, { status: 503 });
   const reply = (message: string, status: number) => NextResponse.json({ ok: false, message }, { status });
@@ -13,7 +11,7 @@ export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return reply("Formato inválido.", 415);
   const central = process.env.CENTRAL_INTEGRATION_TOKEN;
   const rd = process.env.RD_STATION_API_KEY;
-  if (!central || !rd) return reply("Salva busca indisponível no momento. Tente novamente mais tarde.", 503);
+  if (!central) return reply("Salva busca indisponível no momento. Tente novamente mais tarde.", 503);
   const reader = request.body?.getReader();
   if (!reader) return reply("Informe seus dados.", 400);
   let lead;
@@ -32,7 +30,7 @@ export async function POST(request: Request) {
     return reply(error instanceof SyntaxError ? "Formato inválido." : error instanceof Error ? error.message : "Revise seus dados.", 400);
   }
   try {
-    const result = await deliverSavedSearch(request, lead, { central, rd });
+    const result = await deliverSavedSearch(request, lead, { central, rd: rd ?? "" });
     return NextResponse.json({ ok: result.status === 200, pending: result.status === 202, terminal: result.status === 422, message: result.message, reference: result.reference }, {
       status: result.status, headers: { "Cache-Control": "no-store", ...(result.retry ? { "Retry-After": String(result.retry) } : {}) },
     });

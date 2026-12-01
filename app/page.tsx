@@ -1,3 +1,4 @@
+import { PreferenceLinks } from "@/components/analytics/PreferenceLinks";
 import { CondominiumFee } from "@/components/ui/CondominiumFee";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -793,7 +794,7 @@ export default async function Home() {
             </div>
           ))}
         </div>
-        <CaptureForm />
+        <div><CaptureForm /><PreferenceLinks journeys={["proprietario"]} /></div>
       </section>
 
       {instagramPosts.length > 0 ? (

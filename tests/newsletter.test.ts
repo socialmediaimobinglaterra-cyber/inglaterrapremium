@@ -24,8 +24,8 @@ function storeHarness(initialState?: string, limited = false, initiallyLocked = 
   let response = "sent";
   const client = { release() { released++; }, async query(sql: string, params: any[] = []): Promise<any> {
     if (sql.includes("insert into rd_contact_quota")) return { rows: [{ attempts: limited ? 999 : 1, retry: 600 }] };
-    if (sql.includes("pg_try_advisory_lock")) { const acquired = !locked; locked = true; return { rows: [{ acquired }] }; }
-    if (sql.includes("pg_advisory_unlock")) { locked = false; return { rows: [] }; }
+    if (sql.includes("pg_try_advisory_xact_lock")) { const acquired = !locked; locked = true; return { rows: [{ acquired }] }; }
+    if (sql === "COMMIT" || sql === "ROLLBACK") { locked = false; return { rows: [] }; }
     if (sql.includes("insert into rd_contact_delivery")) {
       assert(!params.includes("teste@example.com"));
       assert.equal(params[1], newsletter.NEWSLETTER_CONSENT_VERSION);
@@ -39,10 +39,11 @@ function storeHarness(initialState?: string, limited = false, initiallyLocked = 
   const mod = { exports: {} as any };
   vm.runInNewContext(ts.transpileModule(readFileSync("lib/rd-contact-store.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     module: mod, exports: mod.exports, process: { env: {} }, console: { info() {} }, require(name: string) {
+      if (name.endsWith("/rd-policy")) return { rdEventEnabled: () => true, rdEventIdentifier: (v: any) => v?.payload?.conversion_identifier, rdEvents: { newsletter: "inglaterra-premium-newsletter", savedSearch: "inglaterra-premium-salva-busca" } };
       if (name.endsWith("/runtime-policy")) return { productionEffectsAllowed: () => true, requireProductionEffect: () => {} };
       if (name === "node:crypto") return require("node:crypto");
       if (name === "./newsletter") return newsletter;
-      if (name === "./db") return { getPool: () => ({ query: async () => ({}), connect: async () => client }) };
+      if (name === "./db") return { getPool: () => ({ query: client.query.bind(client), connect: async () => client }) };
       if (name === "./saved-search-delivery") return { sendLead: async (destination: string, payload: unknown) => {
         assert.equal(record!.state, "uncertain", "persist before dispatch");
         assert.equal(destination, "rd"); calls.push(payload); return response;
@@ -66,7 +67,7 @@ test("newsletter sends once and suppresses repeated confirmed subscriptions", as
   assert.equal(h.released(), 2);
 });
 
-test("newsletter avoids blind retries for ambiguous responses, but retries explicit rejection", async () => {
+test("newsletter preserves ambiguous and rejected records without blind retries", async () => {
   const h = storeHarness();
   h.setResponse("uncertain");
   assert.equal((await h.run()).status, 202);
@@ -76,7 +77,8 @@ test("newsletter avoids blind retries for ambiguous responses, but retries expli
   rejected.setResponse("rejected");
   assert.equal((await rejected.run()).status, 502);
   rejected.setResponse("sent");
-  assert.equal((await rejected.run()).status, 200);
+  assert.equal((await rejected.run()).status, 502);
+  assert.equal(rejected.calls.length, 1);
 });
 
 test("newsletter quota and simultaneous lock prevent outbound calls", async () => {
@@ -95,6 +97,7 @@ function routeHarness(configured = true, status = 200) {
     module: mod, exports: mod.exports, Buffer, URL, SyntaxError, Error, console: { error() {} },
     process: { env: configured ? { RD_STATION_API_KEY: "test-only", DATABASE_URL: "test-only" } : {} },
     require(name: string) {
+      if (name.endsWith("/rd-policy")) return { rdEventEnabled: () => true, rdEventIdentifier: (v: any) => v?.payload?.conversion_identifier, rdEvents: { newsletter: "inglaterra-premium-newsletter", savedSearch: "inglaterra-premium-salva-busca" } };
       if (name.endsWith("/runtime-policy")) return { productionEffectsAllowed: () => true, requireProductionEffect: () => {} };
       if (name === "next/server") return { NextResponse: { json: Response.json } };
       if (name === "@/lib/newsletter") return newsletter;

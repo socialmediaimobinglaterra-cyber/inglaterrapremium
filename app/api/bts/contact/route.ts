@@ -1,14 +1,11 @@
 import { productionEffectsAllowed } from "@/lib/runtime-policy";
 import { NextResponse } from "next/server";
 import { organization } from "@/lib/site";
-
 export const runtime = "nodejs";
-
 function textValue(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
 }
-
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -16,24 +13,37 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
-
 export async function POST(request: Request) {
-  if (!productionEffectsAllowed()) return NextResponse.json({ ok: false, message: "Recurso indisponível neste ambiente de testes." }, { status: 503 });
-  const formData = await request.formData();
+  if (!productionEffectsAllowed()) return NextResponse.json({ ok: false, message: "Envio desativado neste ambiente." }, { status: 503 });
+  if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ ok: false }, { status: 403 });
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("multipart/form-data;")) return NextResponse.json({ ok: false }, { status: 415 });
+  let formData: FormData;
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return NextResponse.json({ ok: false }, { status: 400 });
+    const chunks: Uint8Array[] = []; let size = 0;
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      size += value.length;
+      if (size > 16384) { await reader.cancel(); return NextResponse.json({ ok: false }, { status: 413 }); }
+      chunks.push(value);
+    }
+    formData = await new Response(Buffer.concat(chunks), { headers: { "content-type": contentType } }).formData();
+  } catch { return NextResponse.json({ ok: false }, { status: 400 }); }
+  if (textValue(formData, "website")) return NextResponse.json({ ok: false }, { status: 400 });
   const perfil = textValue(formData, "perfil");
   const nome = textValue(formData, "nome");
   const empresa = textValue(formData, "empresa");
   const whatsapp = textValue(formData, "whatsapp");
   const email = textValue(formData, "email");
   const mensagem = textValue(formData, "mensagem");
-
   if (!perfil || !nome || !whatsapp) {
     return NextResponse.json(
       { ok: false, message: "Informe perfil, nome e WhatsApp para enviar." },
       { status: 400 }
     );
   }
-
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -41,7 +51,6 @@ export async function POST(request: Request) {
       { status: 503 }
     );
   }
-
   const from =
     process.env.ADMIN_EMAIL_FROM ??
     "Inglaterra Premium <onboarding@resend.dev>";
@@ -59,7 +68,6 @@ export async function POST(request: Request) {
   ]
     .filter(Boolean)
     .join("\n");
-
   const rows = [
     ["Perfil", perfil],
     ["Nome", nome],
@@ -68,7 +76,6 @@ export async function POST(request: Request) {
     ["E-mail", email],
     ["Mensagem", mensagem],
   ].filter(([, value]) => value);
-
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -100,22 +107,18 @@ export async function POST(request: Request) {
         `,
       }),
     });
-
     if (!response.ok) {
-      const body = await response.text();
-      console.error("Falha ao enviar contato BTS pelo Resend:", body);
+      // Provider responses may include personal data; never log them.
       return NextResponse.json(
         { ok: false, message: "Não foi possível enviar sua mensagem agora." },
         { status: 502 }
       );
     }
-
     return NextResponse.json({
       ok: true,
       message: "Mensagem enviada. Nossa equipe entrará em contato.",
     });
-  } catch (error) {
-    console.error("Erro inesperado no contato BTS:", error);
+  } catch {
     return NextResponse.json(
       { ok: false, message: "Não foi possível enviar sua mensagem agora." },
       { status: 502 }

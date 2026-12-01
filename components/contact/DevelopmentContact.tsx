@@ -1,5 +1,5 @@
+import { PreferenceLinks } from "@/components/analytics/PreferenceLinks";
 import { contactSettings } from "@/lib/contact-settings";
-
 export function DevelopmentContact({ nome }: { nome: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
@@ -13,6 +13,7 @@ export function DevelopmentContact({ nome }: { nome: string }) {
         Falar pelo WhatsApp
         <span className="sr-only"> (abre em nova aba)</span>
       </a>
+      <PreferenceLinks journeys={["compra", "investidor"]} dark />
     </div>
   );
 }

@@ -47,23 +47,23 @@ test("HTTP 200 rejection is not success; unknown responses and timeouts require 
     assert.equal(await sendLead("central", {}, secrets, async () => Response.json(body)), "rejected");
   }
   assert.equal(await sendLead("central", {}, secrets, async () => Response.json({})), "uncertain");
-  assert.equal(await sendLead("rd", {}, secrets, async () => Response.json({ event_uuid: "test" })), "sent");
+  assert.equal(await sendLead("rd", {}, secrets, async () => { assert.fail("Disabled RD must not fetch"); }), "disabled");
   assert.equal(await sendLead("central", {}, secrets, async () => Response.json({ ok: true, result: "updated", conversation_id: "test-id" })), "sent");
   assert.equal(await sendLead("central", {}, secrets, async () => Response.json({ ok: true, result: "created", conversation_id: null })), "uncertain");
-  assert.equal(await sendLead("rd", {}, secrets, async () => Response.json({}, { status: 400 })), "rejected");
-  assert.equal(await sendLead("rd", {}, secrets, async () => Response.json({}, { status: 500 })), "uncertain");
-  assert.equal(await sendLead("rd", {}, secrets, async () => { throw new Error("network"); }), "uncertain");
+
+
+
 });
 
-function storeHarness(options: { limited?: boolean; locked?: boolean; central?: string } = {}) {
+function storeHarness(options: { limited?: boolean; locked?: boolean; central?: string; rdEnabled?: boolean } = {}) {
   let record: any;
   let locked = options.locked ?? false;
   const calls: string[] = [];
   let rdFails = true;
   const client = { release() {}, async query(sql: string, params: any[] = []): Promise<any> {
     if (sql.includes("insert into saved_search_quota")) return { rows: [{ attempts: options.limited ? 999 : 1, retry: 600 }] };
-    if (sql.includes("pg_try_advisory_lock")) { const acquired = !locked; locked = true; return { rows: [{ acquired }] }; }
-    if (sql.includes("pg_advisory_unlock")) { locked = false; return { rows: [] }; }
+    if (sql.includes("pg_try_advisory_xact_lock")) { const acquired = !locked; locked = true; return { rows: [{ acquired }] }; }
+    if (sql === "COMMIT" || sql === "ROLLBACK") { locked = false; return { rows: [] }; }
     if (sql.includes("insert into saved_search_delivery")) record ??= { reference: params[1], created_at: new Date(), central: "pending", rd: "pending" };
     if (sql.includes("select * from saved_search_delivery")) return { rows: [record] };
     if (sql.includes("update saved_search_delivery set")) { const key = sql.includes("set central") ? "central" : "rd"; record[key] = params[1] ?? "uncertain"; }
@@ -72,9 +72,10 @@ function storeHarness(options: { limited?: boolean; locked?: boolean; central?: 
   const mod = { exports: {} as any };
   const code = ts.transpileModule(readFileSync("lib/saved-search-store.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext(code, { module: mod, exports: mod.exports, Date, console: { info() {} }, process: { env: {} }, require(name: string) {
+      if (name.endsWith("/rd-policy")) return { rdEventEnabled: () => options.rdEnabled !== false, rdEventIdentifier: (v: any) => v?.payload?.conversion_identifier, rdEvents: { newsletter: "inglaterra-premium-newsletter", savedSearch: "inglaterra-premium-salva-busca" } };
       if (name.endsWith("/runtime-policy")) return { productionEffectsAllowed: () => true, requireProductionEffect: () => {} };
     if (name === "node:crypto") return require("node:crypto");
-    if (name === "./db") return { getPool: () => ({ query: async () => ({}), connect: async () => client }) };
+    if (name === "./db") return { getPool: () => ({ query: client.query.bind(client), connect: async () => client }) };
     if (name === "./saved-search") return profile;
     if (name === "./saved-search-delivery") return { leadPayloads, sendLead: async (destination: string) => { calls.push(destination); return destination === "central" && options.central ? options.central : destination === "rd" && rdFails ? "failed" : "sent"; } };
     throw new Error(name);
@@ -115,6 +116,7 @@ test("endpoint rejects foreign origins, oversized bodies and invalid inputs befo
   const mod = { exports: {} as any };
   const code = ts.transpileModule(readFileSync("app/api/imoveis/salvar-busca/route.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext(code, { module: mod, exports: mod.exports, Buffer, URL, Error, SyntaxError, console, process: { env: { CENTRAL_INTEGRATION_TOKEN: "test", RD_STATION_API_KEY: "test" } }, require(name: string) {
+      if (name.endsWith("/rd-policy")) return { rdEventEnabled: () => true, rdEventIdentifier: (v: any) => v?.payload?.conversion_identifier, rdEvents: { newsletter: "inglaterra-premium-newsletter", savedSearch: "inglaterra-premium-salva-busca" } };
       if (name.endsWith("/runtime-policy")) return { productionEffectsAllowed: () => true, requireProductionEffect: () => {} };
     if (name === "next/server") return { NextResponse: { json: Response.json } };
     if (name === "@/lib/saved-search") return profile;
@@ -128,4 +130,13 @@ test("endpoint rejects foreign origins, oversized bodies and invalid inputs befo
   assert.equal(calls.length, 0);
   assert.equal((await mod.exports.POST(request(input))).status, 200);
   assert.equal(calls.length, 1);
+});
+
+
+test("saved search preserves central delivery with RD disabled and does not replay automatically", async () => {
+  const h = storeHarness({ rdEnabled: false });
+  assert.equal((await h.run()).status, 200);
+  assert.deepEqual(h.calls, ["central"]);
+  assert.equal((await h.run()).status, 200);
+  assert.deepEqual(h.calls, ["central"]);
 });

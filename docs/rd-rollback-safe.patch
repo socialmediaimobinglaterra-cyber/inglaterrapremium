@@ -1,0 +1,19 @@
+--- a/lib/saved-search-delivery.ts
++++ b/lib/saved-search-delivery.ts
+@@ -26,6 +26,8 @@
+ 
+ export async function sendLead(destination: Destination, payload: unknown, secrets: { central: string; rd: string }, fetcher: typeof fetch = fetch): Promise<DeliveryState> {
+   requireProductionEffect();
++  // Emergency rollback: retain Central/Resend/WhatsApp, never dispatch RD.
++  if (destination === "rd") return "uncertain";
+   const url = destination === "central"
+     ? "https://atendimento.imobiliariainglaterra.com.br/api/public/integrations/inbound"
+     : `https://api.rd.services/platform/conversions?api_key=${encodeURIComponent(secrets.rd)}`;
+@@ -39,7 +41,6 @@
+     if (!response.ok) return response.status >= 500 ? "uncertain" : response.status === 429 ? "failed" : "rejected";
+     const data = await response.json() as Record<string, unknown>;
+     if (!data || typeof data !== "object") return "uncertain";
+-    if (destination === "rd") return typeof data.event_uuid === "string" && data.event_uuid ? "sent" : "uncertain";
+     if (data.result === "error" || data.result === "ignored" || data.ok === false || data.error) return "rejected";
+     return data.ok === true && (data.result === "created" || data.result === "updated") &&
+       typeof data.conversation_id === "string" && data.conversation_id.length > 0 ? "sent" : "uncertain";

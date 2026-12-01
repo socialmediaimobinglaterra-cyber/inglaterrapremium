@@ -49,6 +49,7 @@ export default async function AdminPage() {
               gerenciados pelo Sanity Studio, não por este painel.
             </p>
           </div>
+          {user.role === "admin" && <Link className="border border-navy/10 bg-offwhite p-5" href="/admin/diagnostico-conexao" prefetch={false}>Diagnóstico de conexão (somente leitura)</Link>}
           {user.role === "admin" ? (
             <Link
               className="border border-navy/10 bg-offwhite p-5 transition hover:border-terra"
