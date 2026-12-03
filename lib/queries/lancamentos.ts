@@ -116,7 +116,10 @@ function mapLancamento(row: SanityLancamentoRow): LancamentoDetail {
 export async function getHeaderLancamentos(): Promise<NavDropdownItem[]> {
   const rows = await sanity.fetch<Array<{ nome: string; slug: string }>>(
     `*[_type == "lancamento" && ativo == true && defined(slug.current)] { nome, "slug": slug.current } | order(nome asc)`
-  );
+  ).catch(() => {
+    console.error("legacy_launch_navigation_unavailable");
+    return [];
+  });
 
   const lps = await getPublishedLaunchLps();
   const links = new Map(rows.map(row => [row.slug, {label:row.nome,href:`/lancamentos/${row.slug}`} ]));

@@ -7,7 +7,7 @@ import { getHeaderLancamentos } from "./lancamentos";
 // Public links only: no session, search history or private CRM data is cached.
 export const getSiteNavigation = cache(unstable_cache(async () => {
   const [lancamentos, condominios] = await Promise.all([
-    getHeaderLancamentos(), getHeaderCondominios(),
+    getHeaderLancamentos(), getHeaderCondominios().catch(() => []),
   ]);
   return { lancamentos, condominios };
 }, ["public-navigation-v1", projectId, dataset], { revalidate: 60, tags: ["launch-navigation"] }));

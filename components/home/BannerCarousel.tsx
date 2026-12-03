@@ -35,7 +35,20 @@ export function BannerCarousel({ banners, compactBottom = false }: { banners: Ho
 
   if (!count) return null;
   const banner = banners[activeIndex];
-  const photo = <Image alt={banner.alt} src={banner.image} fill sizes="(min-width: 1440px) 1296px, 90vw" className="object-contain" />;
+  const photo = <Image alt={banner.alt} src={banner.image} fill unoptimized={banner.image.startsWith("/api/blob-image")}
+    sizes="(min-width: 1440px) 1296px, 90vw" className={banner.launch ? "object-cover" : "object-contain"}
+    style={banner.launch ? { objectPosition: banner.launch.position } : undefined} />;
+  const content = <>{photo}{banner.launch && <>
+    <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+    {banner.launch.status && <span className="absolute left-3 top-3 rounded bg-white px-3 py-1 text-xs text-navy">{banner.launch.status}</span>}
+    <div className="absolute inset-x-5 bottom-6 text-white md:inset-x-7 md:bottom-8">
+      <p className="mb-3 text-xs uppercase tracking-[.2em]">Lançamento</p>
+      <h2 className="text-3xl font-light md:text-4xl">{banner.launch.name}</h2>
+      {banner.launch.location && <p className="mt-2 text-sm md:text-base">{banner.launch.location}</p>}
+      {banner.launch.areas && <p className="mt-3 text-sm">{banner.launch.areas}</p>}
+      <span className="mt-6 inline-flex min-h-11 items-center rounded bg-white px-5 py-3 text-sm font-medium text-navy">Conhecer empreendimento <span aria-hidden="true" className="ml-2">→</span></span>
+    </div>
+  </>}</>;
   const move = (offset: number) => {
     setPlaying(false);
     setIndex((activeIndex + offset + count) % count);
@@ -47,9 +60,9 @@ export function BannerCarousel({ banners, compactBottom = false }: { banners: Ho
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
-      <div className="relative" style={{ aspectRatio: `${banners[0].width} / ${banners[0].height}` }}>
+      <div className={`relative overflow-hidden ${banner.launch ? "min-h-[420px] rounded-lg md:min-h-[360px]" : ""}`} style={{ aspectRatio: banner.launch ? "1240 / 555" : `${banners[0].width} / ${banners[0].height}` }}>
         <div className="absolute inset-0" role="group" aria-roledescription="slide" aria-label={`${activeIndex + 1} de ${count}`}>
-          {banner.href ? <a className="nav-focus absolute inset-0 block" href={banner.href} target={/^(https?:)?\/\//i.test(banner.href) || /^\/imoveis\/[^/?#]+/.test(banner.href) ? "_blank" : undefined} rel="noopener noreferrer">{photo}</a> : photo}
+          {banner.href ? <a className="nav-focus absolute inset-0 block" href={banner.href} target={/^(https?:)?\/\//i.test(banner.href) || /^\/imoveis\/[^/?#]+/.test(banner.href) ? "_blank" : undefined} rel="noopener noreferrer">{content}</a> : content}
         </div>
       </div>
       {count > 1 ? <div className="mt-3 flex items-center justify-end gap-2 text-navy">

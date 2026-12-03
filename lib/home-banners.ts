@@ -5,6 +5,7 @@ export type HomeBanner = {
   href: string | null;
   width: number;
   height: number;
+  launch?: { name: string; status: string | null; location: string; areas: string | null; position: string };
 };
 
 export function bannerLink(value?: string): string | null {

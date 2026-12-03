@@ -777,7 +777,7 @@ export function LancamentoForm({ lancamento }: { lancamento?: LancamentoFormData
         <Field defaultValue={lancamento?.imovelId} label="Imóvel relacionado UUID" name="imovel_id" />
         <label className="flex items-end gap-2 pb-2 text-sm text-navy">
           <input defaultChecked={lancamento?.ativo ?? false} name="ativo" type="checkbox" />
-          Publicar no site e no menu
+          Publicar LP, menu, card Lançamentos e banner da home
         </label>
       </div>
 
