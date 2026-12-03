@@ -5,7 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import * as policy from "../lib/blob-policy";
 const url="https://fixture.private.blob.vercel-storage.com/home-banners/image.webp";
-function harness(active=false, role:string|null=null, type="image/webp", dbFails=false) {
+function harness(active=false, role:string|null=null, type="image/webp", dbFails=false, launchActive=false) {
   let gets=0,auth=0;
   const mod={exports:{} as any};
   vm.runInNewContext(ts.transpileModule(readFileSync("app/api/blob-image/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
@@ -14,6 +14,7 @@ function harness(active=false, role:string|null=null, type="image/webp", dbFails
       if(name==="next/server") return {NextResponse:Response};
       if(name==="@/lib/runtime-policy") return {productionEffectsAllowed:()=>true};
       if(name==="@/lib/blob-policy") return policy;
+      if(name==="@/lib/admin/lancamento-lps") return {isPublishedLaunchImage:async(value:string)=>{assert.equal(value,url);return launchActive;}};
       if(name==="@/lib/db") return {getPool:()=>({query:async(sql:string,args:string[])=>{assert.match(sql,/imagem = \$1 and ativo = true/);assert.equal(args[0],url);if(dbFails)throw new Error("private details");return {rows:active?[{}]:[]};}})};
       if(name==="@/lib/admin/auth") return {getCurrentAdminUser:async()=>{auth++;return role?{role}:null;}};
       if(name==="@vercel/blob") return {get:async()=>{gets++;return {statusCode:200,stream:"synthetic bytes",blob:{contentType:type}};}};
@@ -39,3 +40,5 @@ test("Blob rejects foreign origins, credentials, query tricks and storage lookup
 test("each Blob request rechecks publication instead of reusing authorization",async()=>{
  const h=harness(true);assert.equal((await h.run()).status,200);h.setActive(false);assert.equal((await h.run()).status,404);assert.equal(h.gets(),1);
 });
+
+test("published launch photos allow anonymous access; drafts remain private",async()=>{ const published=harness(false,null,"image/jpeg",false,true); assert.equal((await published.run()).status,200); assert.equal(published.auth(),0); const draft=harness(); assert.equal((await draft.run()).status,404); assert.equal(draft.gets(),0); });

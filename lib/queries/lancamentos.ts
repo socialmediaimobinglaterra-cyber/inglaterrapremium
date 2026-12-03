@@ -1,3 +1,6 @@
+import { getPublishedLaunchLps } from "@/lib/admin/lancamento-lps";
+import { mapLancamento as mapLp, type LancamentoDetail as LpDetail } from "./lancamento-lps";
+import { normalizeLancamentoContent } from "@/lib/lancamento-content";
 import { sanity } from "@/lib/sanity";
 import type { NavDropdownItem } from "@/components/layout/HeaderClient";
 
@@ -13,7 +16,7 @@ export type LancamentoResumo = {
   imagePosition: string;
 };
 
-export type LancamentoDetail = LancamentoResumo & {
+export type LancamentoDetail = LpDetail & {
   construtoraNome: string | null;
   construtoraLogo: { url: string; alt: string; principal: boolean; position: string } | null;
   entrega: string | null;
@@ -83,6 +86,7 @@ function mapLancamento(row: SanityLancamentoRow): LancamentoDetail {
     : null;
 
   return {
+    ...normalizeLancamentoContent(row),
     id: row._id,
     nome,
     slug: row.slug,
@@ -114,13 +118,15 @@ export async function getHeaderLancamentos(): Promise<NavDropdownItem[]> {
     `*[_type == "lancamento" && ativo == true && defined(slug.current)] { nome, "slug": slug.current } | order(nome asc)`
   );
 
-  return rows.map((row) => ({
-    label: row.nome,
-    href: `/lancamentos/${row.slug}`,
-  }));
+  const lps = await getPublishedLaunchLps();
+  const links = new Map(rows.map(row => [row.slug, {label:row.nome,href:`/lancamentos/${row.slug}`} ]));
+  for (const lp of lps) links.set(lp.slug, {label:lp.nome,href:`/lancamentos/${lp.slug}`});
+  return [...links.values()].sort((a,b)=>a.label.localeCompare(b.label,"pt-BR"));
 }
 
 export async function getLancamentoBySlug(slug: string) {
+  const [lp] = await getPublishedLaunchLps(slug);
+  if (lp) return mapLp(lp);
   const row = await sanity.fetch<SanityLancamentoRow | null>(
     `*[_type == "lancamento" && slug.current == $slug && ativo == true][0] { ${LANCAMENTO_PROJECTION} }`,
     { slug }

@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPool } from "@/lib/db";
 import { getCurrentAdminUser } from "@/lib/admin/auth";
 import { validPrivateBlobUrl, blobResponseHeaders } from "@/lib/blob-policy";
+import { isPublishedLaunchImage } from "@/lib/admin/lancamento-lps";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     // Only exact persisted URLs of active banners are public. Never trust a path prefix alone.
     const published = await getPool().query("select 1 from home_banners where imagem = $1 and ativo = true limit 1", [blobUrl]);
-    const isPublic = published.rows.length > 0;
+    const isPublic = published.rows.length > 0 || await isPublishedLaunchImage(blobUrl);
     if (!isPublic) {
       const admin = await getCurrentAdminUser();
       if (!admin || !["admin", "editor"].includes(admin.role)) return new NextResponse(null, { status: 404, headers: denyHeaders });

@@ -38,6 +38,7 @@ export default async function AdminPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
+          <Link className="border border-navy/10 bg-offwhite p-5 transition hover:border-terra" href="/admin/lancamentos"><h2 className="mb-2 text-sm font-semibold">Landing pages de lançamentos</h2><p className="text-sm leading-relaxed text-sand">Importar book, revisar o conteúdo e publicar no site.</p></Link>
           <Link className="border border-navy/10 bg-offwhite p-5 transition hover:border-terra" href="/admin/banners">
             <h2 className="mb-2 text-sm font-semibold">Banners da Home</h2>
             <p className="text-sm leading-relaxed text-sand">Gerenciar imagens, links e ordem de exibição.</p>
@@ -45,7 +46,7 @@ export default async function AdminPage() {
           <div className="border border-navy/10 bg-offwhite p-5">
             <h2 className="mb-2 text-sm font-semibold">Conteúdo</h2>
             <p className="text-sm leading-relaxed text-sand">
-              Imóveis, condomínios, bairros, lançamentos e Instagram são
+              Imóveis, condomínios, bairros e Instagram são
               gerenciados pelo Sanity Studio, não por este painel.
             </p>
           </div>

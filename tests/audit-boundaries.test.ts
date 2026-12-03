@@ -67,7 +67,7 @@ test("BTS is blocked in Preview even with a key; valid production sends through 
 test("private Blob proxy refuses Preview before attempting SDK access", async () => {
   let calls = 0;
   const route = load("app/api/blob-image/route.ts", {
-    "next/server": { NextResponse: Response }, "@/lib/db": {}, "@/lib/admin/auth": {}, "@/lib/blob-policy": {},
+    "@/lib/admin/lancamento-lps": {}, "next/server": { NextResponse: Response }, "@/lib/db": {}, "@/lib/admin/auth": {}, "@/lib/blob-policy": {},
     "@vercel/blob": { get: async () => { calls++; throw new Error("Unexpected SDK access"); } },
   }, { VERCEL_ENV: "preview", BLOB_READ_WRITE_TOKEN: "synthetic" });
   assert.equal((await route.GET({ nextUrl: new URL("https://example.invalid/api/blob-image") })).status, 403);

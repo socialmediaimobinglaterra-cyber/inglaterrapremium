@@ -10,4 +10,4 @@ export const getSiteNavigation = cache(unstable_cache(async () => {
     getHeaderLancamentos(), getHeaderCondominios(),
   ]);
   return { lancamentos, condominios };
-}, ["public-navigation-v1", projectId, dataset], { revalidate: 60 }));
+}, ["public-navigation-v1", projectId, dataset], { revalidate: 60, tags: ["launch-navigation"] }));

@@ -1,3 +1,4 @@
+import { getPublishedLaunchLps } from "@/lib/admin/lancamento-lps";
 import type { MetadataRoute } from "next";
 import { sanity } from "@/lib/sanity";
 import { premiumFilter } from "@/lib/premium-rule";
@@ -16,7 +17,7 @@ function lastModified(value: string | null) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [imoveis, bairros, condominios] = await Promise.all([
+  const [imoveis, bairros, condominios, lps, lancamentos] = await Promise.all([
     sanity.fetch<SanitySlugRow[]>(
       `*[_type == "property" && ${await premiumFilter()}] {
         "slug": slug.current, "updatedAt": coalesce(dataAtualizacaoCRM, _updatedAt)
@@ -26,6 +27,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       `*[_type == "bairro" && ativo == true] { "slug": slug.current, "updatedAt": _updatedAt } | order(slug asc)`
     ),
     getPublicCondominios(),
+    getPublishedLaunchLps(),
+    sanity.fetch<SanitySlugRow[]>(`*[_type == "lancamento" && ativo == true && defined(slug.current)] {"slug":slug.current,"updatedAt":_updatedAt}`),
   ]);
 
   const now = new Date();
@@ -78,5 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticRoutes, ...bairroRoutes, ...imovelRoutes, ...condominioRoutes];
+  const launchRoutes = new Map(lancamentos.map(l => [l.slug, {url:absoluteUrl(`/lancamentos/${l.slug}`),lastModified:lastModified(l.updatedAt)}]));
+  for(const lp of lps) launchRoutes.set(lp.slug,{url:absoluteUrl(`/lancamentos/${lp.slug}`),lastModified:new Date(lp.updated_at)});
+  return [...staticRoutes, ...bairroRoutes, ...imovelRoutes, ...condominioRoutes, ...launchRoutes.values()];
 }
