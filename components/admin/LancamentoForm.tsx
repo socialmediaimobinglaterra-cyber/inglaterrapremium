@@ -775,10 +775,7 @@ export function LancamentoForm({ lancamento }: { lancamento?: LancamentoFormData
       <div className="grid gap-4 md:grid-cols-3">
         <Field defaultValue={lancamento?.kenloCodigo} label="Código Kenlo" name="kenlo_codigo" />
         <Field defaultValue={lancamento?.imovelId} label="Imóvel relacionado UUID" name="imovel_id" />
-        <label className="flex items-end gap-2 pb-2 text-sm text-navy">
-          <input defaultChecked={lancamento?.ativo ?? false} name="ativo" type="checkbox" />
-          Publicar LP, menu, card Lançamentos e banner da home
-        </label>
+        <p className="self-end pb-2 text-sm text-navy">Status atual: <strong>{lancamento?.ativo ? "Publicado" : "Rascunho"}</strong></p>
       </div>
 
       <fieldset className="space-y-4 border border-navy/15 p-4">
@@ -794,13 +791,18 @@ export function LancamentoForm({ lancamento }: { lancamento?: LancamentoFormData
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="revisado" className="mt-1" />Revisei os textos, metragens, status e imagens. As quantidades do projeto não representam disponibilidade de venda. Obrigatório para publicar.</label>
       </fieldset>
 
-      <button
-        className="bg-terra px-6 py-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white"
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? "Salvando..." : "Salvar lançamento"}
-      </button>
+      <div className="sticky bottom-0 z-10 space-y-3 border-t border-navy/15 bg-offwhite py-4">
+        {formState.error && <p role="alert" className="text-sm text-terra">{formState.error}</p>}
+        <p className="text-sm text-navy">Publicar disponibiliza a LP no site, no menu, no card Lançamentos e no banner da home. Marque a revisão editorial acima antes de publicar.</p>
+        <div className="flex flex-wrap gap-3">
+          <button className="bg-terra px-6 py-3 text-sm font-semibold text-white disabled:opacity-50" disabled={pending} type="submit" name="publication" value="publish">
+            {pending ? "Salvando..." : lancamento?.ativo ? "Atualizar LP publicada" : "Publicar LP"}
+          </button>
+          <button className="border border-navy/20 px-6 py-3 text-sm text-navy disabled:opacity-50" disabled={pending} type="submit" name="publication" value="draft">
+            {lancamento?.ativo ? "Retirar do ar e salvar rascunho" : "Salvar rascunho"}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }

@@ -243,7 +243,8 @@ export async function saveLancamentoAction(
 
   const slug = slugify(stringValue(formData, "slug") ?? nome);
   if (!slug) return { error: "Informe um slug válido para o lançamento." };
-  const publishing = formData.get("ativo") === "on";
+  const intent = formData.get("publication");
+  const publishing = intent === "publish" || (intent == null && formData.get("ativo") === "on");
   if (publishing && formData.get("revisado") !== "on") return { error: "Confirme a revisão editorial antes de publicar." };
   if (publishing && (!stringValue(formData, "bairro_nome") || !stringValue(formData, "descricao"))) return { error: "Informe bairro e descrição antes de publicar." };
 
@@ -305,7 +306,7 @@ export async function saveLancamentoAction(
       stringValue(formData, "estado") ?? "PR",
       stringValue(formData, "imovel_id"),
       JSON.stringify(raw),
-      formData.get("ativo") === "on",
+      publishing,
     ];
 
     if (id) {
