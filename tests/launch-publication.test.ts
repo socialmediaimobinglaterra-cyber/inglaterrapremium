@@ -4,15 +4,15 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-function action() {
+function action(options: { published?: boolean; authenticated?: boolean } = {}) {
   const saved: unknown[][] = [];
   const m = { exports: {} as any };
   const modules: Record<string, unknown> = {
     "@/lib/blob-access": {},
     "next/cache": { revalidatePath() {}, revalidateTag() {} },
     "next/navigation": { redirect: (url: string) => { throw new Error(`redirect:${url}`); } },
-    "@/lib/admin/auth": { getCurrentAdminUser: async () => ({ id: "editor" }) },
-    "@/lib/db": { getPool: () => ({ query: async (_sql: string, values: unknown[]) => { saved.push(values); return { rows: [] }; } }) },
+    "@/lib/admin/auth": { getCurrentAdminUser: async () => options.authenticated === false ? null : ({ id: "editor" }) },
+    "@/lib/db": { getPool: () => ({ query: async (_sql: string, values: unknown[]) => { saved.push(values); return { rows: options.published ? [{ id: "saved-id" }] : [] }; } }) },
     "@/lib/lancamento-content": { parseEditorialForm: () => ({}) },
     "@/lib/admin/lancamento-lps": { ensureLaunchLpSchema: async () => {} },
     "@/lib/runtime-policy": { requireProductionEffect() {} },
@@ -21,7 +21,7 @@ function action() {
     module: m, exports: m.exports, File, process: { env: {} }, console,
     require: (name: string) => { if (!(name in modules)) throw new Error(name); return modules[name]; },
   });
-  return { save: m.exports.saveLancamentoAction, saved };
+  return { save: m.exports.saveLancamentoAction, publish: m.exports.publishSavedLancamentoAction, saved };
 }
 function form(intent: string, reviewed = true) {
   const data = new FormData();
@@ -43,4 +43,15 @@ test("publication still requires editorial review; draft does not", async () => 
   assert.equal(a.saved.length, 0);
   await assert.rejects(a.save({}, form("draft", false)), /redirect:/);
   assert.equal(a.saved[0][8], false);
+});
+test("card publishes only the saved id and reports unsuccessful or unauthenticated publication", async () => {
+  const data = form("publish"); data.set("id", "saved-id"); data.set("nome", "Do not overwrite");
+  const success = action({ published: true });
+  await assert.rejects(success.publish({}, data), /ok=publicado/);
+  assert.equal(success.saved[0].length, 1);
+  assert.equal(success.saved[0][0], "saved-id");
+  assert.match((await action().publish({}, data)).error, /Abra Editar/);
+  const denied = action({ authenticated: false });
+  await assert.rejects(denied.publish({}, data), /admin\/login/);
+  assert.equal(denied.saved.length, 0);
 });

@@ -353,6 +353,34 @@ export async function saveLancamentoAction(
   redirect("/admin/lancamentos?ok=1");
 }
 
+export async function publishSavedLancamentoAction(_state: SaveLancamentoState, formData: FormData): Promise<SaveLancamentoState> {
+  await requireEditor();
+  const id = stringValue(formData, "id");
+  if (!id) return { error: "Lançamento não identificado. Atualize a página." };
+  try {
+    const { rows } = await getPool().query(
+      `update lancamento_lps set ativo = true, updated_at = now()
+       where id = $1 and length(trim(nome)) > 0 and length(trim(slug)) > 0
+       and length(trim(coalesce(bairro_nome, ''))) > 0
+       and length(trim(coalesce(raw->>'descricao', ''))) > 0
+       and (coalesce(raw->'capa'->>'url', raw->'capa'->0->>'url', '') like '/%'
+         or coalesce(raw->'capa'->>'url', raw->'capa'->0->>'url', '') like 'http%')
+       returning id`, [id]
+    );
+    if (!rows.length) return { error: "Não foi possível publicar. Abra Editar e confira nome, endereço da LP, bairro, descrição e imagem de capa." };
+    revalidatePath("/", "layout");
+    revalidateTag("launch-navigation");
+    revalidateTag("home-banners");
+    revalidatePath("/sitemap.xml");
+    revalidatePath("/lancamentos/[slug]", "page");
+    revalidatePath("/admin/lancamentos");
+    revalidatePath("/admin/banners");
+  } catch {
+    return { error: "Não foi possível publicar agora. Tente novamente." };
+  }
+  redirect("/admin/lancamentos?ok=publicado");
+}
+
 export async function deleteLancamentoAction(formData: FormData) {
   await requireEditor();
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LancamentoBookEditor } from "@/components/admin/LancamentoBookImport";
+import { PublishLaunchButton } from "@/components/admin/PublishLaunchButton";
 import { normalizeLancamentoContent, type LancamentoContent } from "@/lib/lancamento-content";
 import { getCurrentAdminUser } from "@/lib/admin/auth";
 import { getPool } from "@/lib/db";
@@ -185,7 +186,7 @@ export default async function AdminLancamentosPage({ searchParams }: PageProps) 
 
         {params.ok ? (
           <p className="mb-5 border border-navy/10 bg-white px-4 py-3 text-sm text-sand">
-            Lançamento atualizado.
+            {params.ok === "publicado" ? "LP publicada. Ela já está disponível no site, no menu, no card Lançamentos e no banner da home." : "Lançamento atualizado."}
           </p>
         ) : null}
         {params.erro ? (
@@ -224,6 +225,7 @@ export default async function AdminLancamentosPage({ searchParams }: PageProps) 
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Link className="border border-navy/15 px-3 py-2 text-xs text-navy" href={`/admin/lancamentos/${lancamento.id}/preview`} target="_blank">Prévia</Link>
+                      {!lancamento.ativo && <PublishLaunchButton id={lancamento.id} />}
                       {lancamento.ativo ? (
                         <Link
                           className="border border-navy/15 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-navy hover:border-terra hover:text-terra"
