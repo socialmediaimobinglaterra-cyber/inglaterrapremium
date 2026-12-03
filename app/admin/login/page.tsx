@@ -76,8 +76,8 @@ export default async function AdminLoginPage({ searchParams }: PageProps) {
 
         {params.erro === "envio" ? (
           <p className="mb-4 border border-terra/20 bg-terra/5 px-3 py-2 text-xs text-terra">
-            Não foi possível enviar o código agora. Confira a configuração do
-            Resend e tente novamente.
+            Não foi possível solicitar o código agora. Tente novamente. Se o
+            problema continuar, informe ao suporte o horário da tentativa.
           </p>
         ) : null}
 

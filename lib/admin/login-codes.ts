@@ -6,6 +6,24 @@ import { getAdminUserByEmail, normalizeAdminEmail } from "@/lib/admin/auth";
 
 const CODE_TTL_MINUTES = 10;
 
+class LoginDeliveryError extends Error {
+  constructor(readonly status: number) {
+    super("Falha no serviço de envio do código.");
+  }
+}
+
+// Only fixed categories and HTTP status are logged. Never log provider bodies,
+// connection strings, recipients, credentials or the one-time code.
+function logRequestFailure(stage: string, error: unknown) {
+  const code = (error as { code?: unknown } | null)?.code;
+  const knownCodes = new Set(["42P01", "42703", "42501", "28P01", "28000", "25006", "53300", "57P01", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "CERT_HAS_EXPIRED", "UNABLE_TO_VERIFY_LEAF_SIGNATURE"]);
+  console.error("admin_login_code_failed", {
+    stage,
+    code: typeof code === "string" && knownCodes.has(code) ? code : "unclassified",
+    ...(error instanceof LoginDeliveryError ? { providerStatus: error.status } : {}),
+  });
+}
+
 function hashCode(code: string) {
   return createHash("sha256").update(code).digest("hex");
 }
@@ -56,15 +74,18 @@ async function sendLoginCodeEmail(email: string, code: string) {
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Falha ao enviar e-mail pelo Resend: ${body}`);
+    throw new LoginDeliveryError(response.status);
   }
 }
 
 export async function requestLoginCode(email: string) {
+  let stage = "environment";
+  try {
   requireProductionEffect();
+  stage = "session_configuration";
   if (!adminSessionSecret()) throw new Error("ADMIN_SESSION_SECRET não configurado.");
   const normalizedEmail = normalizeAdminEmail(email);
+  stage = "user_lookup";
   const user = await getAdminUserByEmail(normalizedEmail);
 
   if (!user) {
@@ -72,6 +93,7 @@ export async function requestLoginCode(email: string) {
   }
 
   const code = generateCode();
+  stage = "code_storage";
   const pool = getPool();
 
   await pool.query(
@@ -90,9 +112,16 @@ export async function requestLoginCode(email: string) {
     [normalizedEmail, hashCode(code)]
   );
 
+  stage = "email_configuration";
+  if (!process.env.RESEND_API_KEY?.trim()) throw new Error("RESEND_API_KEY não configurada.");
+  stage = "email_delivery";
   await sendLoginCodeEmail(normalizedEmail, code);
 
   return { sent: true };
+  } catch (error) {
+    logRequestFailure(stage, error);
+    throw error;
+  }
 }
 
 export async function verifyLoginCode(email: string, code: string) {
