@@ -18,6 +18,7 @@ test("launch conversion includes verified LP identity, CTA, campaign and require
   assert.equal(payload.mobile_phone,"+5543999990000");
   assert.equal(payload.conversion_identifier,"site-premium-interesse-compra");
   assert((payload.tags as string[]).includes("cta:hero"));
+  assert((payload.tags as string[]).includes("converteu-lp-lancamentos"));
   for(const patch of [{email:""},{phone:"123"},{consent:false},{slug:"../draft"}])assert.throws(()=>inquiry.parseLaunchInquiry({...input,...patch}));
   const url=new URL(inquiry.launchWhatsappUrl(launch.nome,launch.slug));
   assert.equal(url.origin+url.pathname,"https://wa.me/5543967271660");

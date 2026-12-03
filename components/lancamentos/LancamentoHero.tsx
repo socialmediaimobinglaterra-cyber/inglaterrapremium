@@ -36,7 +36,7 @@ export function LancamentoHero({ nome, status, bairro, cidade, construtoraNome, 
     {image && (image.startsWith("/lancamentos/") ? <Image src={image} alt={alt} fill priority sizes="100vw" quality={90} className="-z-20 object-cover object-[position:var(--hero-mobile)] md:object-[position:var(--hero-desktop)]" /> : <img src={image} alt={alt} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-[position:var(--hero-mobile)] md:object-[position:var(--hero-desktop)]" />)}
     {image && hero.overlay > 0 && <div aria-hidden="true" style={{ opacity: hero.overlay / 100 }} className={`absolute inset-0 -z-10 ${hero.textColor === "light" ? "bg-black" : "bg-white"}`} />}
     <div className="site-container w-full py-24 md:py-20">
-      <div className={`flex w-full max-w-lg flex-col md:w-[44%] ${alignment}`}>
+      <div className={`flex w-full max-w-lg flex-col bg-white/80 p-6 text-navy sm:p-8 md:w-[44%] lg:p-10 ${alignment}`}>
         {status && <p className="mb-5 text-[10px] font-medium uppercase tracking-[.3em] md:text-xs">{status}</p>}
         <h1 className="break-words text-[clamp(2.5rem,7vw,5.5rem)] font-light leading-[1.05] tracking-tight">{nome}</h1>
         <p className="mt-5 text-base font-light md:text-xl">{[bairro, cidade].filter(Boolean).join(" · ")}</p>

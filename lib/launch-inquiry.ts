@@ -20,7 +20,7 @@ export function launchInquiryPayload(lead: ReturnType<typeof parseLaunchInquiry>
     cf_cidade_de_interesse: launch.cidade, cf_bairros_de_interesse: launch.bairro,
     cf_mensagem_do_interessado: `Solicitação de informações sobre ${launch.nome}. LP: ${launch.slug}. CTA: ${lead.cta}.`,
     ...lead.attribution,
-    tags: ["inglaterra-premium", "contato-lancamento", `lp:${launch.slug}`, `cta:${lead.cta}`],
+    tags: ["inglaterra-premium", "contato-lancamento", "converteu-lp-lancamentos", `lp:${launch.slug}`, `cta:${lead.cta}`],
   } };
 }
 export function launchWhatsappUrl(nome: string, slug: string) {
