@@ -19,6 +19,10 @@ export function HomeHeroSearch({ searchPath = "/imoveis", filterOptions }: {
   const [negocio, setNegocio] = useState("Comprar");
   const [tipo, setTipo] = useState("");
   const [location, setLocation] = useState("");
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const [suites, setSuites] = useState("");
+  const [mobiliado, setMobiliado] = useState(false);
+  const additionalFilterCount = Number(Boolean(suites)) + Number(mobiliado);
   const [prices, setPrices] = useState<Record<string, string>>({ Comprar: "0", Alugar: "0" });
   const price = prices[negocio] ?? "0";
   const valorOptions = getValorOptions(negocio);
@@ -31,6 +35,8 @@ export function HomeHeroSearch({ searchPath = "/imoveis", filterOptions }: {
     if (isBusy) return;
     const params = new URLSearchParams({ negocio });
     if (tipo) params.set("tipo", tipo);
+    if (suites) params.set("suitesMinimas", suites);
+    if (mobiliado) params.set("mobiliado", "true");
     if (location) {
       const separator = location.indexOf(":");
       params.set(location.slice(0, separator), location.slice(separator + 1));
@@ -148,9 +154,26 @@ export function HomeHeroSearch({ searchPath = "/imoveis", filterOptions }: {
                 </select>
               </label>
             </div>
-            <button type="submit" disabled={isBusy} className="mt-3 min-h-11 text-caption font-semibold uppercase tracking-[0.2em] text-terra disabled:cursor-wait disabled:opacity-70">
+            <div hidden={!moreFiltersOpen} id={`${id}-more-filters`} className={`mt-3 grid-cols-2 items-end gap-x-4 gap-y-3 ${moreFiltersOpen ? "grid" : "hidden"}`}>
+              <label className="min-w-0 text-detail text-navy">Suítes
+                <select className="mt-1 min-h-11 w-full border-0 border-b border-navy/20 bg-transparent text-sm text-navy focus-visible:outline-terra" value={suites} onChange={(event) => setSuites(event.target.value)}>
+                  <option value="">Não definido</option>
+                  {[2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}+ suítes</option>)}
+                </select>
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm text-navy">
+                <input type="checkbox" checked={mobiliado} onChange={(event) => setMobiliado(event.target.checked)} className="h-4 w-4 accent-terra focus-visible:outline-terra" />
+                Mobiliado
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
+            <button type="submit" disabled={isBusy} className="min-h-11 text-caption font-semibold uppercase tracking-[0.2em] text-terra disabled:cursor-wait disabled:opacity-70">
               {isBusy ? "Abrindo busca..." : "Buscar imóveis →"}
             </button>
+            <button type="button" aria-expanded={moreFiltersOpen} aria-controls={`${id}-more-filters`} onClick={() => setMoreFiltersOpen(open => !open)} className="min-h-11 text-sm font-medium text-terra focus-visible:outline focus-visible:outline-2 focus-visible:outline-terra">
+              {moreFiltersOpen ? "− filtros" : "+ filtros"}{additionalFilterCount > 0 ? ` (${additionalFilterCount})` : ""}
+            </button>
+            </div>
           </form>
         </div>
       )}
