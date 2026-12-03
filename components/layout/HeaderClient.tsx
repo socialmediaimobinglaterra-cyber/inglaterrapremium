@@ -194,7 +194,7 @@ export function HeaderClient({
   return (
     <>
       <nav ref={navigationRef} aria-label="Navegação principal" onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setNavOpen(false); }} className="fixed left-0 right-0 top-0 z-50 border-b border-navy/10 bg-offwhite/95 py-3.5 backdrop-blur-2xl">
-        <div className="site-container flex items-center justify-between">
+        <div className="site-container flex items-center justify-between gap-2">
           <Link
             aria-label="Inglaterra Premium"
             className="nav-focus block shrink-0"
@@ -236,15 +236,18 @@ export function HeaderClient({
           })}
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <a
             href="https://inglaterra.pco.casasoft.net.br/"
             target="_blank"
             rel="noopener noreferrer"
-            className={headerButtonClassName}
+            aria-label="Área do Cliente (abre em nova guia)"
+            className="nav-focus group inline-flex min-h-11 shrink-0 items-center text-navy"
           >
-            Área do Cliente
-            <span className="sr-only"> (abre em nova guia)</span>
+            <span className="inline-flex h-[26px] w-[116px] items-center justify-center whitespace-nowrap border border-navy/30 px-1 text-[10px] uppercase leading-none tracking-[0.04em] transition duration-200 group-hover:border-terra group-hover:bg-terra group-hover:text-white max-[359px]:w-[80px] sm:h-[34px] sm:w-auto sm:px-3 sm:text-xs lg:px-5 lg:tracking-[0.22em]">
+              <span className="max-[359px]:hidden">Área do Cliente</span>
+              <span className="hidden max-[359px]:inline">Cliente</span>
+            </span>
           </a>
         <ContactButton className="hidden lg:inline-flex" />
 
@@ -253,7 +256,7 @@ export function HeaderClient({
             aria-controls="site-extra-menu"
             aria-expanded={navOpen}
             aria-label={navOpen ? "Fechar menu" : "Abrir menu"}
-            className="nav-focus flex h-11 w-11 flex-col items-center justify-center gap-[5px] text-navy"
+            className="nav-focus flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-[5px] text-navy"
             onClick={() => setNavOpen((value) => !value)}
             type="button"
           >
