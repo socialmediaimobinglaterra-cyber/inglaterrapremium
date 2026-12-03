@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DevelopmentContact } from "@/components/contact/DevelopmentContact";
 import { LandingGallery } from "./LandingGallery";
+import { LancamentoHero } from "./LancamentoHero";
 import type { LancamentoDetail } from "@/lib/queries/lancamentos";
 
 const eyebrow="mb-4 text-xs font-semibold uppercase tracking-[.18em] text-terra";
@@ -17,14 +18,8 @@ export function LancamentoLanding({ lancamento: l, preview=false }: { lancamento
   ].filter((item):item is {value:string;label:string}=>Boolean(item));
   return <main className="bg-offwhite pb-20 text-navy md:pb-0">
     {preview&&<div className="bg-navy p-4 text-center text-sm text-white">Prévia privada · Dados ainda sujeitos à revisão · <Link href={`/admin/lancamentos?editar=${l.id}`} className="underline">Voltar ao cadastro</Link></div>}
-    <div className="site-container pt-24 md:pt-28">
-      <p className="mb-7 text-sm text-navy/70"><Link href="/">Início</Link> / Lançamentos / {l.nome}</p>
-      {l.status&&<span className="mb-5 inline-block bg-navy px-3 py-2 text-xs uppercase tracking-widest text-white">{l.status}</span>}
-      <div className="mb-7 grid gap-6 md:grid-cols-[1.7fr_1fr] md:items-end md:gap-12">
-        <div><h1 className="text-[44px] font-light leading-[1.15] tracking-tight md:text-[68px]">{l.nome}<span className="sr-only"> — lançamento em {l.bairro}, {l.cidade}</span></h1><p className="mt-4 text-xl font-light">{l.subtitulo || `Lançamento em ${l.bairro}, ${l.cidade}.`}</p></div>
-        <div><p className="mb-5 text-base text-navy/75">{[l.construtoraNome&&`Um projeto de ${l.construtoraNome}.`, l.entrega].filter(Boolean).join(" ") || `Conheça ${l.nome} e converse com nossa equipe.`}</p><a href="#contato" className={cta}>Receber informações</a></div>
-      </div>
-      {l.image&&<><img src={l.image} alt={l.capa?.alt || `Fachada de ${l.nome}, ${l.bairro}, ${l.cidade}`} fetchPriority="high" className="aspect-[2/1] w-full object-contain"/><p className="mt-2 text-xs text-navy/70">Perspectiva do empreendimento · Imagem ilustrativa.</p></>}
+    <LancamentoHero nome={l.nome} status={l.status} bairro={l.bairro} cidade={l.cidade} construtoraNome={l.construtoraNome} image={l.image} alt={l.capa?.alt || `Fachada de ${l.nome}, ${l.bairro}, ${l.cidade}`} settings={l.hero} />
+    <div id="conteudo-empreendimento" className="site-container scroll-mt-24">
       {facts.length>0&&<section aria-label="Resumo do empreendimento" className="mt-7 grid grid-cols-2 divide-x divide-navy/15 border border-navy/15 md:flex">{facts.map(f=><div key={f.label} className="flex-1 p-5 text-center"><strong className="block text-2xl font-light">{f.value}</strong><span className="mt-1 block text-xs uppercase tracking-wide text-navy/70">{f.label}</span></div>)}</section>}
       <section className="grid gap-10 py-12 md:grid-cols-[1.6fr_1fr] md:gap-20 md:py-20">
         <div><p className={eyebrow}>Sobre o empreendimento</p><h2 className={title}>Conheça o {l.nome}.</h2>{[l.descricao,l.descricao2].filter(Boolean).map((p,i)=><p key={i} className="mt-6 whitespace-pre-line text-base leading-relaxed text-navy/75">{p}</p>)}</div>

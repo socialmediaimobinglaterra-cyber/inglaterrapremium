@@ -33,3 +33,6 @@ Compilação de produção e TypeScript verificados. A confirmação integrada c
 Referências de implementação: https://github.com/mozilla/pdf.js/blob/master/examples/webpack/main.mjs e https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat.
 
 Validação da release sobre main d665c9b: build offline e TypeScript passaram. A suíte executou 135 testes (131 passaram, 4 falhas BTS/RD reproduzidas também com os arquivos originais de main). Teste adicional cobre acesso anônimo às imagens de LPs publicadas e bloqueio das não publicadas.
+
+## Hero configurável
+O componente padrão usa a capa cadastrada em largura total e altura da primeira dobra descontando a altura medida do menu. Exibe somente status, nome, bairro/cidade, construtora, CTA Receber informações para #contato e seta para a próxima seção. DM Sans, títulos leves e CTA #A6402A conforme aprovação específica. O admin salva raw.hero: alignment, desktopX/Y, mobileX/Y, textColor e overlay (0–60%). Padrões: direita, foco central, texto escuro, sem sobreposição. A prévia usa as mesmas configurações; metadados e integrações não foram alterados. A legibilidade e o enquadramento devem ser conferidos com a foto escolhida em desktop e mobile.

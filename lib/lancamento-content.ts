@@ -1,7 +1,9 @@
+import { normalizeHeroSettings, type LancamentoHeroSettings } from "./lancamento-hero";
 /** Editorial contract shared by import, review and the public LP. No inferred stock. */
 export type Tipologia = { nome: string; metragem: string; quantidade: string };
 export type Pergunta = { pergunta: string; resposta: string };
 export type LancamentoContent = {
+  hero: LancamentoHeroSettings;
   subtitulo: string;
   areasComuns: string[];
   tipologias: Tipologia[];
@@ -18,6 +20,7 @@ const list = (value: unknown) => Array.isArray(value) ? value.slice(0, 40) : [];
 export function normalizeLancamentoContent(value: unknown): LancamentoContent {
   const raw = record(value);
   return {
+    hero: normalizeHeroSettings(raw.hero),
     subtitulo: text(raw.subtitulo, 350),
     areasComuns: list(raw.areasComuns).map(v => text(v, 150)).filter(Boolean),
     tipologias: list(raw.tipologias).map(value => {
@@ -48,6 +51,11 @@ export function parseEditorialForm(form: FormData): LancamentoContent {
     return { pergunta: line.slice(0, separator), resposta: line.slice(separator + 1) };
   });
   return normalizeLancamentoContent({
+    hero: {
+      alignment: form.get("hero_alignment"), textColor: form.get("hero_text_color"), overlay: form.get("hero_overlay"),
+      desktopX: form.get("hero_desktop_x"), desktopY: form.get("hero_desktop_y"),
+      mobileX: form.get("hero_mobile_x"), mobileY: form.get("hero_mobile_y"),
+    },
     subtitulo: form.get("subtitulo"), areasComuns: rows("areas_comuns"), tipologias, perguntas,
     localizacaoTexto: form.get("localizacao_texto"), observacaoAreas: form.get("observacao_areas"),
     bookNome: form.get("book_nome"), pendencias: rows("pendencias"),

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { saveLancamentoAction } from "@/app/admin/lancamentos/actions";
 import type { LancamentoContent } from "@/lib/lancamento-content";
+import { normalizeHeroSettings } from "@/lib/lancamento-hero";
 
 export type LancamentoFormData = Partial<LancamentoContent> & {
   id?: string;
@@ -542,6 +543,36 @@ export function LancamentoForm({ lancamento }: { lancamento?: LancamentoFormData
 
       <textarea className="hidden" name="capa_existente" readOnly value={capaExistente} />
       <textarea className="hidden" name="galeria_existente" readOnly value={galeriaExistente} />
+
+      <fieldset className="space-y-4 border border-navy/15 bg-offwhite p-4">
+        <legend className="px-2 text-sm font-semibold">Composição do hero</legend>
+        <p className="text-xs leading-relaxed text-sand">Posicione os textos no espaço livre da foto. O ponto focal ajusta o enquadramento sem alterar a imagem original. Confira desktop e celular na prévia antes de publicar.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm">Alinhamento do conteúdo
+            <select name="hero_alignment" defaultValue={normalizeHeroSettings(lancamento?.hero).alignment} className="mt-2 block w-full border border-navy/15 bg-offwhite p-3">
+              <option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option>
+            </select>
+          </label>
+          <label className="text-sm">Cor dos textos
+            <select name="hero_text_color" defaultValue={normalizeHeroSettings(lancamento?.hero).textColor} className="mt-2 block w-full border border-navy/15 bg-offwhite p-3">
+              <option value="dark">Escura</option><option value="light">Clara</option>
+            </select>
+          </label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {([
+            ["desktopX", "hero_desktop_x", "Desktop: posição horizontal (%)"],
+            ["desktopY", "hero_desktop_y", "Desktop: posição vertical (%)"],
+            ["mobileX", "hero_mobile_x", "Celular: posição horizontal (%)"],
+            ["mobileY", "hero_mobile_y", "Celular: posição vertical (%)"],
+          ] as const).map(([key,name,label])=><label key={name} className="text-sm">{label}<input type="number" min="0" max="100" step="1" name={name} defaultValue={normalizeHeroSettings(lancamento?.hero)[key]} className="mt-2 block w-full border border-navy/15 bg-offwhite p-3" /></label>)}
+        </div>
+        <p className="text-xs text-sand">Horizontal: 0 = esquerda, 100 = direita. Vertical: 0 = topo, 100 = base.</p>
+        <label className="block text-sm">Intensidade da sobreposição (0 = sem sobreposição)
+          <input type="number" name="hero_overlay" min="0" max="60" step="1" defaultValue={normalizeHeroSettings(lancamento?.hero).overlay} className="mt-2 block w-full border border-navy/15 bg-offwhite p-3" />
+        </label>
+        <p className="text-xs text-sand">De 0 a 60%. Textos claros usam sobreposição preta; textos escuros usam branca. Padrão: sem sobreposição.</p>
+      </fieldset>
 
       <div className="border border-navy/10 bg-offwhite p-4">
         <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-sand">
