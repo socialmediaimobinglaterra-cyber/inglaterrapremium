@@ -633,30 +633,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <BannerCarousel banners={banners} compactBottom={bairros.length === 0} />
-
-      {bairros.length > 0 ? <>
-      <Rule label="Explorar por Localização" />
-      <section className="site-container py-14">
-        <div className="mb-8 flex flex-col items-start justify-between gap-3.5 md:flex-row md:items-end md:gap-0">
-          <h2 className="text-[clamp(24px,6vw,40px)] font-light leading-tight tracking-[0.04em]">
-            Bairros de alto padrão
-            <br />
-            que a Inglaterra conhece bem
-          </h2>
-          <Anchor label="Ver todos os bairros" />
-        </div>
-        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4 md:gap-1">
-          {bairros.slice(0, 4).map((bairro) => (
-            <BairroCard b={bairro} key={bairro.name} />
-          ))}
-        </div>
-      </section>
-
-      </> : null}
-
-      <PropertyMap compactTop={banners.length > 0 && bairros.length === 0} />
-
       <section className="site-container bg-navy py-12 md:py-20">
         <div className="mb-10 flex flex-col items-start justify-between gap-5 border-b border-white/10 pb-8 md:flex-row md:items-end md:gap-0">
           <div>
@@ -683,6 +659,30 @@ export default async function Home() {
           ))}
         </div>
       </section>
+
+      <BannerCarousel banners={banners} compactBottom={bairros.length === 0} />
+
+      {bairros.length > 0 ? <>
+      <Rule label="Explorar por Localização" />
+      <section className="site-container py-14">
+        <div className="mb-8 flex flex-col items-start justify-between gap-3.5 md:flex-row md:items-end md:gap-0">
+          <h2 className="text-[clamp(24px,6vw,40px)] font-light leading-tight tracking-[0.04em]">
+            Bairros de alto padrão
+            <br />
+            que a Inglaterra conhece bem
+          </h2>
+          <Anchor label="Ver todos os bairros" />
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4 md:gap-1">
+          {bairros.slice(0, 4).map((bairro) => (
+            <BairroCard b={bairro} key={bairro.name} />
+          ))}
+        </div>
+      </section>
+
+      </> : null}
+
+      <PropertyMap compactTop={banners.length > 0 && bairros.length === 0} />
 
       <section className="relative border-y border-navy/10 bg-offwhite">
         <h2 className="sr-only">A Inglaterra Premium em Números, em Londrina</h2>
