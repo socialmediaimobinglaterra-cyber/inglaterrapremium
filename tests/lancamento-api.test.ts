@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import * as content from "../lib/lancamento-content";
+import * as imageReview from "../lib/book-image-review";
 
 function route(file:string, options:{auth?:boolean;production?:boolean;quota?:number;provider?:string}={}) {
   let calls=0;
@@ -14,6 +15,7 @@ function route(file:string, options:{auth?:boolean;production?:boolean;quota?:nu
     "@/lib/runtime-policy":{productionEffectsAllowed:()=>options.production!==false},
     "@/lib/ai-search-support":{consumeAiQuota:async()=>options.quota ?? 0},
     "@/lib/lancamento-content":content,
+    "@/lib/book-image-review":imageReview,
     "@/lib/blob-access":{putProductionBlob:async()=>{calls++;return {url:"https://test.private.blob.vercel-storage.com/image.jpg"};}},
   };
   const code=ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -29,6 +31,20 @@ test("book import denies unauthenticated, cross-origin, preview, quota and overs
     [{quota:30},JSON.stringify({text:"a".repeat(100)}),"https://example.invalid",429],
     [{},"a".repeat(180001),"https://example.invalid",413],
   ] as const){const r=route("app/api/admin/lancamentos/book/route.ts",options);assert.equal((await r.post(request(body,origin))).status,status);assert.equal(r.calls(),0);}
+});
+
+test("image review rejects unsafe inputs and validates response page identities",async()=>{
+  const path="app/api/admin/lancamentos/book-images/route.ts";
+  const page={page:1,text:"Fachada",thumbnail:"data:image/jpeg;base64,/9j/4A=="};
+  for(const pages of [[{...page,thumbnail:"https://internal.invalid/image"}],Array(9).fill(page),[{...page,page:0}], [page,page]]){
+    const r=route(path); assert.equal((await r.post(request(JSON.stringify({pages})))).status,400); assert.equal(r.calls(),0);
+  }
+  const denied=route(path,{auth:false});assert.equal((await denied.post(request(JSON.stringify({pages:[page]})))).status,401);assert.equal(denied.calls(),0);
+  const r=route(path,{provider:JSON.stringify({images:[{page:1,photo:true,label:"Fachada",facade:true}]})});
+  const response=await r.post(request(JSON.stringify({pages:[page]})));
+  assert.equal(response.status,200);assert.equal((await response.json()).images[0].label,"Fachada");
+  const mismatch=route(path,{provider:JSON.stringify({images:[{page:2,photo:true,label:"",facade:false}]})});
+  assert.equal((await mismatch.post(request(JSON.stringify({pages:[page]})))).status,502);
 });
 test("provider output is normalized; incomplete or invalid JSON does not produce a draft",async()=>{
   const r=route("app/api/admin/lancamentos/book/route.ts");const response=await r.post(request(JSON.stringify({text:"Página 1: The View. ".repeat(10)})));

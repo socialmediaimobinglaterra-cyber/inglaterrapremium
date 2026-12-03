@@ -54,7 +54,7 @@ export function parseEditorialForm(form: FormData): LancamentoContent {
   });
 }
 
-export const bookFields = ["nome", "bairroNome", "cidade", "estado", "status", "construtoraNome", "metragens", "descricao", "descricao2", "endereco", "entrega", "subtitulo", "localizacaoTexto", "observacaoAreas"] as const;
+export const bookFields = ["nome", "bairroNome", "cidade", "estado", "status", "construtoraNome", "metragens", "unidades", "descricao", "descricao2", "endereco", "entrega", "subtitulo", "localizacaoTexto", "observacaoAreas"] as const;
 export type BookDraft = Record<typeof bookFields[number], string> & LancamentoContent & { diferenciais: string[] };
 const stringSchema = { type: "string" };
 const arraySchema = { type: "array", items: stringSchema };
