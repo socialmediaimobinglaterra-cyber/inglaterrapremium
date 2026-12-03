@@ -546,6 +546,13 @@ export function LancamentoForm({ lancamento }: { lancamento?: LancamentoFormData
 
       <fieldset className="space-y-4 border border-navy/15 bg-offwhite p-4">
         <legend className="px-2 text-sm font-semibold">Composição do hero</legend>
+        <label className="block text-sm">Imagem do hero
+          <select name="hero_image_source" defaultValue={normalizeHeroSettings(lancamento?.hero).imageSource} className="mt-2 block w-full border border-navy/15 bg-offwhite p-3">
+            <option value="official">Imagem oficial sem textos, quando disponível</option>
+            <option value="cover">Usar a capa cadastrada abaixo</option>
+          </select>
+        </label>
+        <p className="text-xs text-sand">The View, Londrina: fachada oficial do book em 3840 × 1944 pixels. Outros empreendimentos usam a capa cadastrada.</p>
         <p className="text-xs leading-relaxed text-sand">Posicione os textos no espaço livre da foto. O ponto focal ajusta o enquadramento sem alterar a imagem original. Confira desktop e celular na prévia antes de publicar.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">Alinhamento do conteúdo

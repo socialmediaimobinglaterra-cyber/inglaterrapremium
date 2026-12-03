@@ -14,9 +14,9 @@ test("hero choices round-trip separately for desktop and mobile through the save
   const form = new FormData();
   for (const [key,value] of Object.entries({hero_alignment:"left",hero_text_color:"light",hero_overlay:"18",hero_desktop_x:"25",hero_desktop_y:"35",hero_mobile_x:"80",hero_mobile_y:"60"}))form.set(key,value);
   const persisted=JSON.parse(JSON.stringify(parseEditorialForm(form)));
-  assert.deepEqual(normalizeLancamentoContent(persisted).hero,{alignment:"left",textColor:"light",overlay:18,desktopX:25,desktopY:35,mobileX:80,mobileY:60});
+  assert.deepEqual(normalizeLancamentoContent(persisted).hero,{imageSource:"official",alignment:"left",textColor:"light",overlay:18,desktopX:25,desktopY:35,mobileX:80,mobileY:60});
 });
 test("invalid positions, styles and excessive overlay cannot reach hero styles", () => {
-  assert.deepEqual(normalizeHeroSettings({alignment:"evil",textColor:"red",desktopX:-20,desktopY:200,mobileX:"NaN",mobileY:null,overlay:999}),{alignment:"right",textColor:"dark",desktopX:0,desktopY:100,mobileX:50,mobileY:50,overlay:60});
+  assert.deepEqual(normalizeHeroSettings({alignment:"evil",textColor:"red",desktopX:-20,desktopY:200,mobileX:"NaN",mobileY:null,overlay:999}),{imageSource:"official",alignment:"right",textColor:"dark",desktopX:0,desktopY:100,mobileX:50,mobileY:50,overlay:60});
   assert.equal(normalizeHeroSettings({overlay:""}).overlay,0);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import { normalizeHeroSettings, type LancamentoHeroSettings } from "@/lib/lancamento-hero";
 
 type Props = {
@@ -32,7 +33,7 @@ export function LancamentoHero({ nome, status, bairro, cidade, construtoraNome, 
     "--hero-mobile": `${hero.mobileX}% ${hero.mobileY}%`,
   } as CSSProperties;
   return <section aria-label={`Apresentação do ${nome}`} style={style} className={`relative isolate flex w-full items-center overflow-hidden bg-offwhite ${image && hero.textColor === "light" ? "text-white" : "text-navy"}`}>
-    {image && <img src={image} alt={alt} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-[position:var(--hero-mobile)] md:object-[position:var(--hero-desktop)]" />}
+    {image && (image.startsWith("/lancamentos/") ? <Image src={image} alt={alt} fill priority sizes="100vw" quality={90} className="-z-20 object-cover object-[position:var(--hero-mobile)] md:object-[position:var(--hero-desktop)]" /> : <img src={image} alt={alt} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-[position:var(--hero-mobile)] md:object-[position:var(--hero-desktop)]" />)}
     {image && hero.overlay > 0 && <div aria-hidden="true" style={{ opacity: hero.overlay / 100 }} className={`absolute inset-0 -z-10 ${hero.textColor === "light" ? "bg-black" : "bg-white"}`} />}
     <div className="site-container w-full py-24 md:py-20">
       <div className={`flex w-full max-w-lg flex-col md:w-[44%] ${alignment}`}>
@@ -40,7 +41,7 @@ export function LancamentoHero({ nome, status, bairro, cidade, construtoraNome, 
         <h1 className="break-words text-[clamp(2.5rem,7vw,5.5rem)] font-light leading-[1.05] tracking-tight">{nome}</h1>
         <p className="mt-5 text-base font-light md:text-xl">{[bairro, cidade].filter(Boolean).join(" · ")}</p>
         {construtoraNome && <p className="mt-3 text-xs leading-relaxed md:text-sm">Construtora: {construtoraNome}</p>}
-        <a href="#contato" className="mt-8 inline-flex min-h-12 items-center justify-center bg-[#A6402A] px-7 py-4 text-sm font-medium text-white transition-colors hover:bg-[#893522] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">Receber informações <span aria-hidden="true" className="ml-3">→</span></a>
+        <a href="#contato" data-launch-cta="hero" className="mt-8 inline-flex min-h-12 items-center justify-center bg-[#A6402A] px-7 py-4 text-sm font-medium text-white transition-colors hover:bg-[#893522] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">Receber informações <span aria-hidden="true" className="ml-3">→</span></a>
       </div>
     </div>
     <a href="#conteudo-empreendimento" aria-label="Ir para a próxima seção" onClick={event => {

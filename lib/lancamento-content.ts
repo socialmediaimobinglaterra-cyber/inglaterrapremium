@@ -52,6 +52,7 @@ export function parseEditorialForm(form: FormData): LancamentoContent {
   });
   return normalizeLancamentoContent({
     hero: {
+      imageSource: form.get("hero_image_source"),
       alignment: form.get("hero_alignment"), textColor: form.get("hero_text_color"), overlay: form.get("hero_overlay"),
       desktopX: form.get("hero_desktop_x"), desktopY: form.get("hero_desktop_y"),
       mobileX: form.get("hero_mobile_x"), mobileY: form.get("hero_mobile_y"),
