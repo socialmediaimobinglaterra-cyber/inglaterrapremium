@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { requestCodeAction, verifyCodeAction } from "./actions";
+import { getCurrentAdminUser } from "@/lib/admin/auth";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Login Admin | Inglaterra Premium",
@@ -10,8 +12,16 @@ type PageProps = {
     email?: string;
     sent?: string;
     erro?: string;
+    remember?: string;
   }>;
 };
+
+function RememberChoice({ checked }: { checked: boolean }) {
+  return <label className="flex items-start gap-2 text-sm leading-relaxed text-navy">
+    <input name="remember" type="checkbox" defaultChecked={checked} className="mt-1 h-4 w-4 accent-terra" />
+    <span>Manter conectado por 7 dias<span className="mt-1 block text-xs text-sand">Neste navegador. Sem marcar, a sessão tem limite de 8 horas.</span></span>
+  </label>;
+}
 
 function Field({
   label,
@@ -44,6 +54,8 @@ function Field({
 }
 
 export default async function AdminLoginPage({ searchParams }: PageProps) {
+  const currentUser = await getCurrentAdminUser();
+  if (currentUser) redirect(currentUser.role === "admin" ? "/admin/usuarios" : "/admin");
   const params = await searchParams;
   const email = params.email ?? "";
   const codeStep = params.sent === "1" && email;
@@ -88,7 +100,9 @@ export default async function AdminLoginPage({ searchParams }: PageProps) {
               name="email"
               placeholder="voce@imobiliariainglaterra.com.br"
               type="email"
+              defaultValue={email}
             />
+            <RememberChoice checked={params.remember === "1"} />
             <button
               className="bg-terra px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white transition hover:bg-[#6b2a0f]"
               type="submit"
@@ -109,6 +123,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps) {
               placeholder="000000"
               type="text"
             />
+            <RememberChoice checked={params.remember === "1"} />
             <button
               className="bg-terra px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white transition hover:bg-[#6b2a0f]"
               type="submit"

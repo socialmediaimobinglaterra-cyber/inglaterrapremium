@@ -3,7 +3,8 @@ import "server-only";
 import { cookies } from "next/headers";
 
 export const ADMIN_SESSION_COOKIE = "inglaterra_admin_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_TTL_SECONDS = 60 * 60 * 8;
 
 export type AdminSession = {
   userId: string;
@@ -51,11 +52,11 @@ async function signPayload(payload: string) {
   return base64UrlEncode(new Uint8Array(signature));
 }
 
-export async function createAdminSessionToken(session: Omit<AdminSession, "exp">) {
+export async function createAdminSessionToken(session: Omit<AdminSession, "exp">, remember = false) {
   const payload = base64UrlEncode(
     JSON.stringify({
       ...session,
-      exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+      exp: Math.floor(Date.now() / 1000) + (remember ? REMEMBER_TTL_SECONDS : SESSION_TTL_SECONDS),
     })
   );
   const signature = await signPayload(payload);
@@ -75,7 +76,7 @@ export async function verifyAdminSessionToken(token: string | undefined) {
 
   try {
     const parsed = JSON.parse(base64UrlDecode(payload)) as AdminSession;
-    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!Number.isFinite(parsed.exp) || parsed.exp <= Math.floor(Date.now() / 1000)) return null;
     if (parsed.role !== "admin" && parsed.role !== "editor") return null;
 
     return parsed;
@@ -84,15 +85,15 @@ export async function verifyAdminSessionToken(token: string | undefined) {
   }
 }
 
-export async function setAdminSessionCookie(session: Omit<AdminSession, "exp">) {
-  const token = await createAdminSessionToken(session);
+export async function setAdminSessionCookie(session: Omit<AdminSession, "exp">, remember = false) {
+  const token = await createAdminSessionToken(session, remember);
   const cookieStore = await cookies();
 
   cookieStore.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    maxAge: SESSION_TTL_SECONDS,
+    ...(remember ? { maxAge: REMEMBER_TTL_SECONDS } : {}),
     path: "/",
   });
 }
