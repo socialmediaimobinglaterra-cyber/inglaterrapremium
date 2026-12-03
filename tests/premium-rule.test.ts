@@ -54,11 +54,11 @@ test("curadoria: 'nunca no Premium' vence; 'sempre no Premium' ignora bairro e v
   assert(f.includes(" && ("), "o OR fica entre parênteses para não vazar para os demais filtros");
 });
 
-test("sem bairros nem condomínios a regra não deixa passar nada (só a curadoria)", () => {
+test("sem bairros nem condomínios entram apenas tipos isentos ou curadoria", () => {
   const f = buildPremiumFilter(normalizeConfig({ bairrosPremium: [], condominioIds: [], forcarPremium: ["AP9"] }));
-  assert(f.includes("(codigoImovel in [\"AP9\"] || false)"));
+  assert(f.includes('lower(type) in ["area","área","sitio","sítio","fazenda"] || codigoImovel in ["AP9"] || false'));
   const vazio = buildPremiumFilter(normalizeConfig({ bairrosPremium: [], condominioIds: [] }));
-  assert(vazio.includes("(false || false)"));
+  assert(vazio.includes('lower(type) in ["area","área","sitio","sítio","fazenda"] || false || false'));
 });
 
 test("valores com aspas ou barras não quebram o GROQ", () => {

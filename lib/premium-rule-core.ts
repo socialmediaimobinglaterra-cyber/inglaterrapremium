@@ -103,6 +103,7 @@ const lista = (values: string[]) => JSON.stringify(values);
  *       OU não tem  ->  regra provisória do premiumConfig:
  *            fora da lista "nunca no Premium"
  *            E ( está em "sempre no Premium"
+ *                OU tipo é área, sítio ou fazenda (independente de bairro e valor)
  *                OU ( bairro premium OU condomínio premium ) E ( venda >= mínimo OU locação >= mínimo ) ) )
  * Quando o CRM passar a gravar `publicarPremium` em todos os imóveis, a parte provisória deixa de ser usada.
  */
@@ -121,6 +122,7 @@ export function buildPremiumFilter(config: PremiumConfig): string {
     : "false";
   const forcar = config.forcarPremium.length ? `codigoImovel in ${lista(config.forcarPremium)}` : "false";
   const excluir = config.forcarMatriz.length ? `!(codigoImovel in ${lista(config.forcarMatriz)})` : "true";
-  const provisoria = `${excluir} && (${forcar} || ${regra})`;
+  const tipoIsento = `lower(type) in ["area","área","sitio","sítio","fazenda"]`;
+  const provisoria = `${excluir} && (${tipoIsento} || ${forcar} || ${regra})`;
   return `${PUBLISHED_FILTER} && ((defined(publicarPremium) && publicarPremium == true) || (!defined(publicarPremium) && ${provisoria}))`;
 }
