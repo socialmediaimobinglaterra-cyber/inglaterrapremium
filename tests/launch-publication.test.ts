@@ -50,7 +50,7 @@ test("card publishes only the saved id and reports unsuccessful or unauthenticat
   await assert.rejects(success.publish({}, data), /ok=publicado/);
   assert.equal(success.saved[0].length, 1);
   assert.equal(success.saved[0][0], "saved-id");
-  assert.match((await action().publish({}, data)).error, /Abra Editar/);
+  assert.match((await action().publish({}, data)).error, /não encontrado/);
   const denied = action({ authenticated: false });
   await assert.rejects(denied.publish({}, data), /admin\/login/);
   assert.equal(denied.saved.length, 0);

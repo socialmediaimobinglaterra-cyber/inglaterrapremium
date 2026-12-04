@@ -367,7 +367,18 @@ export async function publishSavedLancamentoAction(_state: SaveLancamentoState, 
          or coalesce(raw->'capa'->>'url', raw->'capa'->0->>'url', '') like 'http%')
        returning id`, [id]
     );
-    if (!rows.length) return { error: "Não foi possível publicar. Abra Editar e confira nome, endereço da LP, bairro, descrição e imagem de capa." };
+    if (!rows.length) {
+      const result = await getPool().query("select nome, slug, bairro_nome, raw from lancamento_lps where id = $1", [id]);
+      const saved = result.rows[0];
+      if (!saved) return { error: "Lançamento não encontrado. Atualize a lista e tente novamente." };
+      const missing = [];
+      if (!saved.nome?.trim()) missing.push("nome");
+      if (!saved.slug?.trim()) missing.push("endereço da LP (slug)");
+      if (!saved.bairro_nome?.trim()) missing.push("bairro");
+      if (!saved.raw?.descricao?.trim()) missing.push("descrição (Sobre)");
+      if (!parseCover(JSON.stringify(saved.raw?.capa ?? null), saved.nome ?? "")) missing.push("imagem de capa");
+      return { error: missing.length ? `Falta preencher: ${missing.join(", ")}. Abra Editar, complete esses campos e salve antes de publicar.` : "O cadastro mudou durante a publicação. Tente novamente." };
+    }
     revalidatePath("/", "layout");
     revalidateTag("launch-navigation");
     revalidateTag("home-banners");
