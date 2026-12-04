@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { hasFullPageImage } from "@/lib/pdf-page-images";
+import { embeddedBookImages, bookPhotoCanvas } from "@/lib/pdf-book-photos";
 import type { BookDraft } from "@/lib/lancamento-content";
 import { suggestBookImages, type ImageReview } from "@/lib/book-image-review";
 import { reviewPendingBookPages } from "@/lib/book-review-progress";
 import { LancamentoForm, type LancamentoFormData } from "./LancamentoForm";
 
-type Candidate = { page: number; text: string; thumbnail: string; selected: boolean; label: string; uploaded?: string };
+type Candidate = { page: number; sourcePage: number; imageIndex: number; text: string; thumbnail: string; selected: boolean; label: string; uploaded?: string };
 type BookMedia = Pick<LancamentoFormData, "capa" | "galeria">;
 export function LancamentoBookEditor({ lancamento, initialMode = "manual" }: { lancamento?: LancamentoFormData | null; initialMode?: "manual"|"pdf" }) {
   const [draft, setDraft] = useState<LancamentoFormData | null>(lancamento ?? null);
@@ -39,15 +39,15 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
   useEffect(()=>{onBusy(busy || mediaDirty);},[busy,mediaDirty,onBusy]);
   useEffect(()=>()=>{ void pdf.current?.destroy(); },[]);
 
-  async function render(pageNumber: number, width: number) {
-    const page = await pdf.current!.getPage(pageNumber);
-    const base = page.getViewport({scale:1});
-    const viewport = page.getViewport({scale:Math.min(width/base.width,1600/base.height)});
-    const canvas=document.createElement("canvas"); canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    // PDF.js display rendering waits for requestAnimationFrame, which stops in
-    // hidden tabs. Batch/print rendering uses promises and does not open a print UI.
-    await page.render({canvas,canvasContext:canvas.getContext("2d")!,viewport,intent:"print"}).promise;
-    return canvas;
+  async function renderPhoto(item:Candidate,width:number) {
+    const page=await pdf.current!.getPage(item.sourcePage);
+    const pdfjs=await import('pdfjs-dist');
+    try {
+      const photos=await embeddedBookImages(page,pdfjs.OPS);
+      const photo=photos[item.imageIndex];
+      if(!photo)throw new Error('Imagem não encontrada no PDF. Importe o book novamente.');
+      return bookPhotoCanvas(photo,width);
+    } finally {page.cleanup();}
   }
   async function readBook(file?: File) {
     if(!file)return;
@@ -59,7 +59,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
       const pdfjs=await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdfjs-dist/build/pdf.worker.min.mjs",import.meta.url).toString();
       await pdf.current?.destroy();
-      pdf.current=await pdfjs.getDocument({data:bytes}).promise;
+      pdf.current=await pdfjs.getDocument({data:bytes,wasmUrl:"/pdfjs/wasm/"}).promise;
       if(pdf.current.numPages>120)throw new Error("Use um book de até 120 páginas.");
       let text=""; const pages:Candidate[]=[];
       for(let n=1;n<=pdf.current.numPages;n++) {
@@ -69,10 +69,10 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
         const pageText=content.items.map(item=>"str" in item ? item.str+(item.hasEOL?"\n":" "):"").join("");
         text+=`\nPÁGINA ${n}\n`+pageText;
         if(text.length>140000)throw new Error("Texto muito extenso. Utilize um book resumido.");
-        const ops=await page.getOperatorList();
-        if(hasFullPageImage(ops,pdfjs.OPS,page.view)) {
-          const canvas=await render(n,500);
-          pages.push({page:n,text:pageText.slice(0,4000),thumbnail:canvas.toDataURL("image/jpeg",.65),selected:false,label:""});
+        const photos=await embeddedBookImages(page,pdfjs.OPS);
+        for(const [imageIndex,photo] of photos.entries()) {
+          const canvas=bookPhotoCanvas(photo,500);
+          pages.push({page:pages.length+1,sourcePage:n,imageIndex,text:pageText.slice(0,3800),thumbnail:canvas.toDataURL('image/jpeg',.65),selected:false,label:''});
           canvas.width=0;canvas.height=0;
         }
         page.cleanup();
@@ -94,12 +94,12 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
     const alreadyReviewed=new Set(reviewsCache.current.keys());
     try {
       const result=await reviewPendingBookPages(pages,reviewsCache.current,async batch=>{
-        const response=await fetch("/api/admin/lancamentos/book-images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pages:batch.map(({page,text,thumbnail})=>({page,text,thumbnail}))}),signal:AbortSignal.timeout(60000)});
+        const response=await fetch("/api/admin/lancamentos/book-images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pages:batch.map(({sourcePage,text,thumbnail},index)=>({page:index+1,text:`Fotografia isolada da página ${sourcePage}. O texto abaixo pertence à página original e pode descrever outras imagens; na dúvida deixe o ambiente vazio.\n${text}`,thumbnail}))}),signal:AbortSignal.timeout(60000)});
         const review=await response.json().catch(()=>null);
         if(!response.ok)throw new Error(review?.error || `A análise das imagens foi interrompida (HTTP ${response.status}).`);
         if(!Array.isArray(review?.images))throw new Error("A análise retornou uma resposta incompleta.");
-        return review.images as ImageReview[];
-      },(completed,total)=>setMessage(`Analisando imagens: ${completed} de ${total} páginas concluídas…`),retry?4:8);
+        return (review.images as ImageReview[]).filter(item=>Number.isInteger(item.page)&&item.page>=1&&item.page<=batch.length).map(item=>({...item,page:batch[item.page-1].page}));
+      },(completed,total)=>setMessage(`Analisando imagens: ${completed} de ${total} imagens concluídas…`),retry?4:8);
       const suggestion=suggestBookImages(pages,Array.from(reviewsCache.current.values()));
       let selectedCount=retry?pages.filter(item=>alreadyReviewed.has(item.page)&&item.selected).length:0;
       const next=suggestion.candidates.map(item=>{
@@ -111,7 +111,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
       setCandidates(next);setCover(nextCover);setReviewPending(!result.complete);setMediaDirty(true);
       if(!result.complete){
         setError(result.error);
-        setMessage(`${reviewsCache.current.size} de ${pages.length} páginas analisadas. As sugestões concluídas foram preservadas. Retome a análise ou selecione as fotos manualmente e aplique a seleção.`);
+        setMessage(`${reviewsCache.current.size} de ${pages.length} imagens analisadas. As sugestões concluídas foram preservadas. Retome a análise ou selecione as fotos manualmente e aplique a seleção.`);
         return;
       }
       await prepare(source,next,nextCover);
@@ -130,7 +130,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
         setMessage(`Preparando imagem ${index+1} de ${selected.length}…`);
         let url=item.uploaded;
         if(!url){
-          const canvas=await render(item.page,1800);
+          const canvas=await renderPhoto(item,1800);
           const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Falha ao converter imagem.")),"image/jpeg",.85));
           canvas.width=0;canvas.height=0;
           const response=await fetch("/api/admin/lancamentos/image",{method:"POST",headers:{"Content-Type":"image/jpeg"},body:blob,signal:AbortSignal.timeout(45000)});
@@ -138,18 +138,18 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
           url=result.url as string;
           setCandidates(current=>current.map(c=>c.page===item.page?{...c,uploaded:url}:c));
         }
-        gallery.push({url,alt:`${item.label.trim() || `Imagem do empreendimento (página ${item.page})`} — ${[source.nome,source.bairroNome,source.cidade].filter(Boolean).join(", ")}. Imagem ilustrativa.`,position:"center center",page:item.page});
+        gallery.push({url,alt:`${item.label.trim() || `Imagem do empreendimento (página ${item.sourcePage})`} — ${[source.nome,source.bairroNome,source.cidade].filter(Boolean).join(", ")}. Imagem ilustrativa.`,position:"center center",page:item.page});
       }
       onMedia({capa:gallery.find(i=>i.page===coverPage) ?? null,galeria:gallery});
       setMediaDirty(false);
       setMessage(selected.length
         ? `${selected.length} imagens aplicadas à capa e à galeria. O formulário abaixo está liberado para revisão e salvamento.`
-        : "Nenhuma imagem selecionada. O formulário abaixo está liberado; selecione fotos marcando ‘Usar página’ ou adicione uma capa manualmente antes de publicar.");
+        : "Nenhuma imagem selecionada. O formulário abaixo está liberado; selecione fotos marcando ‘Usar imagem’ ou adicione uma capa manualmente antes de publicar.");
     }catch(e){setError(e instanceof Error?e.message:"Falha ao preparar rascunho.");}finally{setBusy(false);}
   }
   return <section className="mb-8 space-y-4 border border-navy/15 bg-offwhite p-4">
     <h3 className="text-lg font-light">Criar LP a partir do book</h3>
-    <p className="text-sm">Selecione o PDF para preencher os dados, sugerir fotos de página inteira e identificar os ambientes descritos. Texto e miniaturas são enviados para análise; as fotos selecionadas são preparadas automaticamente. Revise, edite e aprove antes de publicar.</p>
+    <p className="text-sm">Selecione o PDF para preencher os dados, extrair fotografias individuais de páginas com ou sem margens e textos e identificar os ambientes descritos. Texto e miniaturas são enviados para análise; as fotos selecionadas são preparadas automaticamente. Revise, edite e aprove antes de publicar.</p>
     <label className="block text-sm">Book do empreendimento (PDF, até 100 MB)
       <input type="file" accept="application/pdf,.pdf" disabled={busy} className="mt-2 block w-full text-sm" onChange={e=>void readBook(e.target.files?.[0])}/>
     </label>
@@ -159,11 +159,11 @@ function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { on
       <p className="font-medium">{draft.nome || "Nome pendente"} · {draft.metragens || "Metragens pendentes"}</p>
       {draft.pendencias.length>0&&<ul className="list-disc space-y-1 pl-5 text-sm">{draft.pendencias.map((p,i)=><li key={i}>{p}</li>)}</ul>}
       <div className="grid grid-cols-2 gap-3">{candidates.map(item=><div key={item.page} className="border border-navy/15 p-2">
-        <img src={item.thumbnail} alt={`Página ${item.page} do book`} className="aspect-[2/1] w-full object-contain"/>
-        <label className="mt-2 block text-sm"><input type="checkbox" checked={item.selected} disabled={busy} onChange={e=>{ const next=candidates.map(c=>c.page===item.page?{...c,selected:e.target.checked}:c); setCandidates(next); if(!next.some(c=>c.selected&&c.page===cover))setCover(next.find(c=>c.selected)?.page ?? null);setMediaDirty(true); }}/> Usar página {item.page}</label>
+        <img src={item.thumbnail} alt={`Imagem ${item.imageIndex+1} da página ${item.sourcePage}`} className="aspect-[2/1] w-full object-contain"/>
+        <label className="mt-2 block text-sm"><input type="checkbox" checked={item.selected} disabled={busy} onChange={e=>{ const next=candidates.map(c=>c.page===item.page?{...c,selected:e.target.checked}:c); setCandidates(next); if(!next.some(c=>c.selected&&c.page===cover))setCover(next.find(c=>c.selected)?.page ?? null);setMediaDirty(true); }}/> Usar imagem {item.imageIndex+1} · página {item.sourcePage}</label>
         {item.selected&&<><label className="block text-sm"><input type="radio" name="book-cover" checked={cover===item.page} disabled={busy} onChange={()=>{setCover(item.page);setMediaDirty(true);}}/> Capa</label><label className="block text-sm">Ambiente<input className="mt-1 w-full border border-navy/20 bg-offwhite p-2" value={item.label} disabled={busy} placeholder="Sem legenda no PDF — descrição opcional" onChange={e=>{setCandidates(current=>current.map(c=>c.page===item.page?{...c,label:e.target.value}:c));setMediaDirty(true);}}/></label></>}
       </div>)}</div>
-      {!candidates.length&&<div className="cms-panel space-y-3"><p className="text-sm">Nenhuma foto de página inteira foi identificada neste PDF. Você pode enviar a capa e as fotos do empreendimento diretamente do computador.</p><button type="button" className="cms-button cms-button-primary" disabled={busy} onClick={onManualUpload}>Enviar imagens do computador</button><p className="text-sm cms-muted">Abre a aba Galeria e mídia. Seus textos preenchidos serão mantidos.</p></div>}
+      {!candidates.length&&<div className="cms-panel space-y-3"><p className="text-sm">Nenhuma fotografia com resolução suficiente foi identificada neste PDF. Você pode enviar a capa e as fotos do empreendimento diretamente do computador.</p><button type="button" className="cms-button cms-button-primary" disabled={busy} onClick={onManualUpload}>Enviar imagens do computador</button><p className="text-sm cms-muted">Abre a aba Galeria e mídia. Seus textos preenchidos serão mantidos.</p></div>}
       <p className="text-sm">Até 20 fotos são sugeridas. Páginas sem legenda ficam com o ambiente em branco; você pode completar a descrição. Confira a capa e desmarque imagens que não queira usar.</p>
       {mediaDirty&&<p role="status" className="text-sm text-terra">Aplique as alterações de imagens para liberar o formulário. Seus textos editados serão preservados.</p>}
       <div ref={feedback} className="space-y-3 border-t border-navy/15 pt-4">

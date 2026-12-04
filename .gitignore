@@ -20,3 +20,4 @@ pnpm-debug.log*
 /dependency-audit*.json
 /*test-results.txt
 /*build-results.txt
+/public/pdfjs/

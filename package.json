@@ -13,7 +13,9 @@
     "test:offline": "node --require ./tests/offline.cjs --import tsx --test tests/*.test.ts tests/*.test.cjs",
     "typecheck": "tsc --noEmit --incremental false",
     "build:offline": "node scripts/build-offline.cjs",
-    "test:admin-ui": "node tests/admin-cms-browser.cjs"
+    "test:admin-ui": "node tests/admin-cms-browser.cjs",
+    "prebuild": "node scripts/prepare-pdfjs.cjs",
+    "predev": "node scripts/prepare-pdfjs.cjs"
   },
   "dependencies": {
     "@sanity/client": "^8.7.0",

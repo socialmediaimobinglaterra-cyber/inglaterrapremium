@@ -17,5 +17,7 @@ fs.writeFileSync(fontMock,`module.exports=new Proxy({}, {get:()=> '/* latin */ @
 const env={};for(const key of ['PATH','Path','SystemRoot','SYSTEMROOT','WINDIR','TEMP','TMP','ComSpec','PATHEXT','SystemDrive'])if(process.env[key])env[key]=process.env[key];
 Object.assign(env,{NODE_ENV:'production',VERCEL_ENV:'production',SANITY_PROJECT_ID:'offline',SANITY_DATASET:'fixture',NEXT_TELEMETRY_DISABLED:'1',NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontMock,NODE_OPTIONS:`--require "${path.join(root,'tests/offline.cjs').replaceAll('\\','/')}"`});
 console.log('Offline build copy:',target);console.log('Application source is unchanged; font bytes and Sanity identifiers are synthetic. No credentials or remote I/O. NOT A DEPLOYABLE ARTIFACT.');
+const assets=spawnSync(process.execPath,[path.join(target,'scripts/prepare-pdfjs.cjs')],{cwd:target,env,stdio:'inherit'});
+if(assets.status)process.exit(assets.status);
 const result=spawnSync(process.execPath,[path.join(root,'node_modules/next/dist/bin/next'),'build'],{cwd:target,env,stdio:'inherit'});
 process.exitCode=result.status??1;
