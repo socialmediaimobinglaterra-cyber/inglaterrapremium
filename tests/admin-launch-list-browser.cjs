@@ -28,6 +28,16 @@ createRoot(document.getElementById('root')).render(<div className="admin-cms"><d
   await page.route('**/*',route=>route.request().url().startsWith(`http://127.0.0.1:${server.address().port}/`)?route.continue():route.abort());
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const more=page.getByRole('button',{name:'Mais ações de The View',exact:true});
+  await more.click();const menu=page.getByRole('menu');await menu.waitFor();
+  assert.equal(await menu.evaluate(el=>el.getBoundingClientRect().width),212);
+  assert.equal(await menu.getByRole('menuitem').count(),2);
+  assert.equal(await menu.getByRole('menuitem').first().evaluate(el=>getComputedStyle(el).borderWidth),'0px');
+  await page.screenshot({path:path.join(out,'dropdown-desktop.png'),fullPage:false});
+  await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Retirar do ar');
+  await page.keyboard.press('Escape');assert.equal(await menu.count(),0);assert(await more.evaluate(el=>el===document.activeElement));
+  await more.click();await page.getByRole('menuitem',{name:'Retirar do ar'}).click();assert.equal(await menu.count(),0);await page.getByRole('dialog',{name:'Retirar do ar',exact:true}).waitFor();await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await more.click();await page.getByLabel('Buscar empreendimento').click();assert.equal(await menu.count(),0);
   const cards=page.locator('.cms-launch-card');await cards.first().waitFor();
   assert.equal(await cards.count(),12);
   const columns=await page.locator('.cms-launch-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);assert.equal(columns,4);
@@ -42,6 +52,9 @@ createRoot(document.getElementById('root')).render(<div className="admin-cms"><d
   await page.screenshot({path:path.join(out,'single-card.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
   await page.getByRole('button',{name:'Linhas',exact:true}).click();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+  await page.getByRole('button',{name:'Mais ações de The View',exact:true}).click();await page.getByRole('menu').waitFor();
+  const bounds=await page.getByRole('menu').boundingBox();assert(bounds.x>=8);assert(bounds.x+bounds.width<=390-8);assert(bounds.y>=8);assert(bounds.y+bounds.height<=844-8);
+  await page.screenshot({path:path.join(out,'dropdown-mobile.png'),fullPage:false});await page.keyboard.press('Escape');
   assert.deepEqual(errors,[]);console.log('PASS: four columns, lone-card width/alignment, 12 items per page, cards/rows, filters reset page, mobile overflow.');
  } finally {await browser?.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

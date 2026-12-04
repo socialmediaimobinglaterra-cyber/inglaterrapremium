@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 
 type GalleryImage = {
@@ -14,7 +15,9 @@ export function GalleryLightbox({
   nome,
   onClose,
   onSelect,
+  showCaption = true,
 }: {
+  showCaption?: boolean;
   activeIndex: number;
   images: GalleryImage[];
   nome: string;
@@ -107,7 +110,7 @@ export function GalleryLightbox({
             onClick={previousImage}
             type="button"
           >
-            Ant.
+            {showCaption ? "Ant." : <ChevronLeft size={22} aria-hidden="true"/>}
           </button>
         ) : null}
 
@@ -124,11 +127,11 @@ export function GalleryLightbox({
             onClick={nextImage}
             type="button"
           >
-            Próx.
+            {showCaption ? "Próx." : <ChevronRight size={22} aria-hidden="true"/>}
           </button>
         ) : null}
       </div>
-      <p aria-live="polite" className="px-4 text-center text-detail text-white/75">{activeImage.alt}</p>
+      <p aria-live="polite" className={showCaption ? "px-4 text-center text-detail text-white/75" : "sr-only"}>{showCaption ? activeImage.alt : `Foto ${safeIndex + 1} de ${images.length}`}</p>
 
       {hasMultiple ? (
         <div className="border-t border-white/10 px-4 py-3 md:px-6">

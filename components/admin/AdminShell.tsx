@@ -1,4 +1,6 @@
 "use client";
+import { useRef } from "react";
+import { DropdownMenu } from "./DropdownMenu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Building2, Images, Layers, Settings, ExternalLink, LogOut } from "lucide-react";
@@ -6,6 +8,7 @@ import { logoutAction } from "@/app/admin/actions";
 
 export function AdminShell({ user, children, readOnly=false }: { user: { email: string; role: string } | null; children: React.ReactNode; readOnly?:boolean }) {
   const path = usePathname();
+  const logout = useRef<HTMLFormElement>(null);
   if (path.endsWith("/preview")) return children;
   const links = [
     { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
@@ -21,9 +24,7 @@ export function AdminShell({ user, children, readOnly=false }: { user: { email: 
         const active = href === "/admin" ? path === href : path.startsWith(href) || (href.endsWith("configuracoes") && path.startsWith("/admin/usuarios"));
         return <Link key={href} href={href} aria-current={active ? "page" : undefined}><Icon size={18} aria-hidden="true" />{label}</Link>;
       })}</nav>
-      <details className="cms-user"><summary title={user.email}>{user.email.split("@")[0]}<span className="cms-muted">{user.role === "admin" ? "Administrador" : "Editor"}</span></summary>
-        <div className="cms-user-menu"><p>{user.email}</p><Link href="/" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Abrir site</Link><form action={logoutAction}><button type="submit"><LogOut size={16} /> Sair</button></form></div>
-      </details>
+      <div className="cms-user"><DropdownMenu label="Menu do usuário" title={user.email} className="cms-user-trigger" trigger={<>{user.email.split("@")[0]}<span className="cms-muted">{user.role === "admin" ? "Administrador" : "Editor"}</span></>} items={[{label:"Abrir site",icon:ExternalLink,href:"/",target:"_blank"},{label:"Sair",icon:LogOut,separator:true,onSelect:()=>logout.current?.requestSubmit()}]}/><form ref={logout} className="cms-user-menu" action={logoutAction} hidden/></div>
     </header>}
     <div className="cms-workspace">{readOnly&&<p className="cms-feedback" role="status">Ambiente de revisão: você pode conferir a interface e as prévias locais. Salvamento, publicação, convites e envios externos permanecem bloqueados.</p>}{children}</div>
   </div>;
