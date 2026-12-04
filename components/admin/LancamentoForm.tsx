@@ -191,7 +191,7 @@ function ImageAlignmentGrid({
   );
 }
 
-export function LancamentoForm({ lancamento, importer, initialDirty = false, importBusy = false, importVersion = 0 }: { lancamento?: LancamentoFormData | null; importer?: React.ReactNode; initialDirty?: boolean; importBusy?: boolean; importVersion?: number }) {
+export function LancamentoForm({ lancamento, importer, initialDirty = false, importBusy = false, importVersion = 0 }: { lancamento?: LancamentoFormData | null; importer?: (openMedia:()=>void)=>React.ReactNode; initialDirty?: boolean; importBusy?: boolean; importVersion?: number }) {
   const [tab,setTab]=useState(0);
   const [clientError,setClientError]=useState("");
   const [preview,setPreview]=useState<LancamentoDetail|null>(null);
@@ -447,7 +447,7 @@ export function LancamentoForm({ lancamento, importer, initialDirty = false, imp
 <textarea hidden name="capa_existente" readOnly value={capaExistente}/><textarea hidden name="galeria_existente" readOnly value={galeriaExistente}/>
       <div className="cms-tabs" role="tablist" aria-label="Etapas de edição">{tabs.map((label,index)=><button type="button" role="tab" id={`editor-tab-${index}`} aria-controls={`editor-panel-${index}`} aria-selected={tab===index} tabIndex={tab===index?0:-1} key={label} onClick={()=>setTab(index)} onKeyDown={event=>{const next=event.key==="ArrowRight"?(index+1)%5:event.key==="ArrowLeft"?(index+4)%5:event.key==="Home"?0:event.key==="End"?4:null;if(next!==null){event.preventDefault();setTab(next);document.getElementById(`editor-tab-${next}`)?.focus();}}}>{index+1}. {label}{((index===0&&(!nome.trim()||!slug.trim()||!fields.bairro_nome.trim()))||(index===2&&!fields.descricao.trim())||(index===3&&!selectedCover&&!existingCover)||(index===4&&!reviewed))&&<span className="cms-pending" aria-label="Campos obrigatórios pendentes">●</span>}</button>)}</div>
 <section id="editor-panel-0" role="tabpanel" aria-labelledby="editor-tab-0" data-panel="0" hidden={tab!==0} className="cms-tab-panel space-y-6">
-{importer}
+{importer?.(()=>{setTab(3);requestAnimationFrame(()=>{coverInputRef.current?.focus();coverInputRef.current?.scrollIntoView({block:"center"});});})}
 <fieldset disabled={importBusy} className="space-y-6 min-w-0">
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
@@ -817,7 +817,7 @@ export function LancamentoForm({ lancamento, importer, initialDirty = false, imp
 <section id="editor-panel-4" role="tabpanel" aria-labelledby="editor-tab-4" data-panel="4" hidden={tab!==4} className="cms-tab-panel space-y-6">
 <fieldset disabled={importBusy} className="space-y-6 min-w-0">
       <div className="grid gap-4 md:grid-cols-3">
-        <Field defaultValue={lancamento?.kenloCodigo} label="Código Kenlo" name="kenlo_codigo" />
+        <Field defaultValue={lancamento?.kenloCodigo} label="Código do CRM" name="kenlo_codigo" />
         <Field defaultValue={lancamento?.imovelId} label="Imóvel relacionado UUID" name="imovel_id" />
         <p className="self-end pb-2 text-sm text-navy">Status atual: <strong>{lancamento?.ativo ? "Publicado" : "Rascunho"}</strong></p>
       </div>

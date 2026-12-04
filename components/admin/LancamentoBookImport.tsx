@@ -16,15 +16,15 @@ export function LancamentoBookEditor({ lancamento, initialMode = "manual" }: { l
   const [importBusy, setImportBusy] = useState(false);
   const [showImport,setShowImport]=useState(initialMode === "pdf");
   return <div aria-busy={importBusy}>
-    <LancamentoForm lancamento={draft} initialDirty={version>0} importer={!lancamento?.id ? <div className="space-y-4">
+    <LancamentoForm lancamento={draft} initialDirty={version>0} importer={!lancamento?.id ? (openMedia)=><div className="space-y-4">
       <button type="button" className="cms-button" onClick={()=>setShowImport(v=>!v)}>{showImport ? "Recolher importação do book" : "Importar book em PDF"}</button>
-      <div hidden={!showImport}><LancamentoBookImport onBusy={setImportBusy} onReady={value=>{setDraft(value);setVersion(v=>v+1);}} onMedia={media=>setDraft(current=>({...current,...media}))}/></div>
+      <div hidden={!showImport}><LancamentoBookImport onManualUpload={openMedia} onBusy={setImportBusy} onReady={value=>{setDraft(value);setVersion(v=>v+1);}} onMedia={media=>setDraft(current=>({...current,...media}))}/></div>
       {importBusy && <p role="status" className="cms-alert">Aguarde o processamento e aplique a seleção de imagens antes de salvar.</p>}
     </div> : undefined} importBusy={importBusy} importVersion={version}/>
   </div>;
 }
 
-function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: LancamentoFormData) => void; onMedia: (media: BookMedia) => void; onBusy: (busy: boolean) => void }) {
+function LancamentoBookImport({ onReady, onMedia, onBusy, onManualUpload }: { onManualUpload:()=>void; onReady: (draft: LancamentoFormData) => void; onMedia: (media: BookMedia) => void; onBusy: (busy: boolean) => void }) {
   const pdf = useRef<PDFDocumentProxy | null>(null);
   const reviewsCache=useRef(new Map<number,ImageReview>());
   const [reviewPending,setReviewPending]=useState(false);
@@ -163,7 +163,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
         <label className="mt-2 block text-sm"><input type="checkbox" checked={item.selected} disabled={busy} onChange={e=>{ const next=candidates.map(c=>c.page===item.page?{...c,selected:e.target.checked}:c); setCandidates(next); if(!next.some(c=>c.selected&&c.page===cover))setCover(next.find(c=>c.selected)?.page ?? null);setMediaDirty(true); }}/> Usar página {item.page}</label>
         {item.selected&&<><label className="block text-sm"><input type="radio" name="book-cover" checked={cover===item.page} disabled={busy} onChange={()=>{setCover(item.page);setMediaDirty(true);}}/> Capa</label><label className="block text-sm">Ambiente<input className="mt-1 w-full border border-navy/20 bg-offwhite p-2" value={item.label} disabled={busy} placeholder="Sem legenda no PDF — descrição opcional" onChange={e=>{setCandidates(current=>current.map(c=>c.page===item.page?{...c,label:e.target.value}:c));setMediaDirty(true);}}/></label></>}
       </div>)}</div>
-      {!candidates.length&&<p className="text-sm">Nenhuma imagem de página inteira identificada. Você pode preencher o rascunho e adicionar fotos manualmente.</p>}
+      {!candidates.length&&<div className="cms-panel space-y-3"><p className="text-sm">Nenhuma foto de página inteira foi identificada neste PDF. Você pode enviar a capa e as fotos do empreendimento diretamente do computador.</p><button type="button" className="cms-button cms-button-primary" disabled={busy} onClick={onManualUpload}>Enviar imagens do computador</button><p className="text-sm cms-muted">Abre a aba Galeria e mídia. Seus textos preenchidos serão mantidos.</p></div>}
       <p className="text-sm">Até 20 fotos são sugeridas. Páginas sem legenda ficam com o ambiente em branco; você pode completar a descrição. Confira a capa e desmarque imagens que não queira usar.</p>
       {mediaDirty&&<p role="status" className="text-sm text-terra">Aplique as alterações de imagens para liberar o formulário. Seus textos editados serão preservados.</p>}
       <div ref={feedback} className="space-y-3 border-t border-navy/15 pt-4">
