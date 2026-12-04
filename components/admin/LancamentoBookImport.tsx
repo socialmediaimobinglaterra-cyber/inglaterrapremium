@@ -5,6 +5,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { hasFullPageImage } from "@/lib/pdf-page-images";
 import type { BookDraft } from "@/lib/lancamento-content";
 import { suggestBookImages, type ImageReview } from "@/lib/book-image-review";
+import { reviewPendingBookPages } from "@/lib/book-review-progress";
 import { LancamentoForm, type LancamentoFormData } from "./LancamentoForm";
 
 type Candidate = { page: number; text: string; thumbnail: string; selected: boolean; label: string; uploaded?: string };
@@ -25,6 +26,8 @@ export function LancamentoBookEditor({ lancamento, initialMode = "manual" }: { l
 
 function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: LancamentoFormData) => void; onMedia: (media: BookMedia) => void; onBusy: (busy: boolean) => void }) {
   const pdf = useRef<PDFDocumentProxy | null>(null);
+  const reviewsCache=useRef(new Map<number,ImageReview>());
+  const [reviewPending,setReviewPending]=useState(false);
   const [draft, setDraft] = useState<BookDraft | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [cover, setCover] = useState<number | null>(null);
@@ -48,7 +51,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
   }
   async function readBook(file?: File) {
     if(!file)return;
-    setError("");setBusy(true);setDraft(null);setCandidates([]);setCover(null);setMediaDirty(false);
+    setError("");setBusy(true);setDraft(null);setCandidates([]);setCover(null);setMediaDirty(false);reviewsCache.current.clear();setReviewPending(false);
     try {
       if(file.size>100*1024*1024)throw new Error("Use um PDF de até 100 MB.");
       const bytes=new Uint8Array(await file.arrayBuffer());
@@ -81,19 +84,38 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
       const extracted=result.draft as BookDraft;
       setDraft(extracted);
       onReady({...extracted,bookNome:file.name,ativo:false,capa:null,galeria:[]});
-      const reviews:ImageReview[]=[];
-      for(let start=0;start<pages.length;start+=8) {
-        setMessage(`Selecionando fotos e identificando legendas: ${Math.min(start+8,pages.length)} de ${pages.length} páginas…`);
-        const response=await fetch("/api/admin/lancamentos/book-images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pages:pages.slice(start,start+8).map(({page,text,thumbnail})=>({page,text,thumbnail}))}),signal:AbortSignal.timeout(60000)});
-        const review=await response.json();
-        if(!response.ok)throw new Error(review.error || "Falha ao sugerir imagens. Revise a seleção manualmente.");
-        reviews.push(...review.images);
-      }
-      const suggestion=suggestBookImages(pages,reviews);
-      setCandidates(suggestion.candidates);setCover(suggestion.cover);
-      setMediaDirty(true);
-      await prepare(extracted,suggestion.candidates,suggestion.cover);
+      await analyzeImages(extracted,pages);
+
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível ler este PDF.");setMessage("");}
+    finally{setBusy(false);}
+  }
+  async function analyzeImages(source:BookDraft, pages:Candidate[], retry=false) {
+    setBusy(true);setError("");
+    const alreadyReviewed=new Set(reviewsCache.current.keys());
+    try {
+      const result=await reviewPendingBookPages(pages,reviewsCache.current,async batch=>{
+        const response=await fetch("/api/admin/lancamentos/book-images",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pages:batch.map(({page,text,thumbnail})=>({page,text,thumbnail}))}),signal:AbortSignal.timeout(60000)});
+        const review=await response.json().catch(()=>null);
+        if(!response.ok)throw new Error(review?.error || `A análise das imagens foi interrompida (HTTP ${response.status}).`);
+        if(!Array.isArray(review?.images))throw new Error("A análise retornou uma resposta incompleta.");
+        return review.images as ImageReview[];
+      },(completed,total)=>setMessage(`Analisando imagens: ${completed} de ${total} páginas concluídas…`),retry?4:8);
+      const suggestion=suggestBookImages(pages,Array.from(reviewsCache.current.values()));
+      let selectedCount=retry?pages.filter(item=>alreadyReviewed.has(item.page)&&item.selected).length:0;
+      const next=suggestion.candidates.map(item=>{
+        const original=pages.find(page=>page.page===item.page)!;
+        if(retry&&alreadyReviewed.has(item.page))return {...item,selected:original.selected,label:original.label};
+        return {...item,selected:item.selected&&selectedCount++<20};
+      });
+      const nextCover=retry&&next.some(item=>item.page===cover&&item.selected)?cover:(next.find(item=>item.selected&&item.facade)??next.find(item=>item.selected))?.page??null;
+      setCandidates(next);setCover(nextCover);setReviewPending(!result.complete);setMediaDirty(true);
+      if(!result.complete){
+        setError(result.error);
+        setMessage(`${reviewsCache.current.size} de ${pages.length} páginas analisadas. As sugestões concluídas foram preservadas. Retome a análise ou selecione as fotos manualmente e aplique a seleção.`);
+        return;
+      }
+      await prepare(source,next,nextCover);
+    }catch(error){setReviewPending(true);setError(error instanceof Error?error.message:"A análise foi interrompida. Tente continuar ou selecione as imagens manualmente.");}
     finally{setBusy(false);}
   }
   async function prepare(source=draft, images=candidates, coverPage=cover) {
@@ -133,6 +155,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
     </label>
     <p role="status" className="text-sm">{message}</p>{error&&<p role="alert" className="text-sm text-terra">{error}</p>}
     {draft&&<>
+      {reviewPending&&<button type="button" className="cms-button" disabled={busy} onClick={()=>void analyzeImages(draft,candidates,true)}>{busy?"Analisando imagens…":"Retomar análise das imagens pendentes"}</button>}
       <p className="font-medium">{draft.nome || "Nome pendente"} · {draft.metragens || "Metragens pendentes"}</p>
       {draft.pendencias.length>0&&<ul className="list-disc space-y-1 pl-5 text-sm">{draft.pendencias.map((p,i)=><li key={i}>{p}</li>)}</ul>}
       <div className="grid grid-cols-2 gap-3">{candidates.map(item=><div key={item.page} className="border border-navy/15 p-2">
