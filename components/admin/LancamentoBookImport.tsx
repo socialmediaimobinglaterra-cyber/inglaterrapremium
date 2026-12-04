@@ -9,16 +9,18 @@ import { LancamentoForm, type LancamentoFormData } from "./LancamentoForm";
 
 type Candidate = { page: number; text: string; thumbnail: string; selected: boolean; label: string; uploaded?: string };
 type BookMedia = Pick<LancamentoFormData, "capa" | "galeria">;
-export function LancamentoBookEditor({ lancamento }: { lancamento?: LancamentoFormData | null }) {
+export function LancamentoBookEditor({ lancamento, initialMode = "manual" }: { lancamento?: LancamentoFormData | null; initialMode?: "manual"|"pdf" }) {
   const [draft, setDraft] = useState<LancamentoFormData | null>(lancamento ?? null);
   const [version, setVersion] = useState(0);
   const [importBusy, setImportBusy] = useState(false);
-  return <>
-    {!lancamento?.id && <LancamentoBookImport onBusy={setImportBusy} onReady={value => { setDraft(value); setVersion(v=>v+1); }} onMedia={media => setDraft(current => ({...current,...media}))} />}
-    <fieldset disabled={importBusy} className="min-w-0">
-      <LancamentoForm key={`${lancamento?.id ?? "new"}-${version}`} lancamento={draft} />
-    </fieldset>
-  </>;
+  const [showImport,setShowImport]=useState(initialMode === "pdf");
+  return <div aria-busy={importBusy}>
+    <LancamentoForm lancamento={draft} initialDirty={version>0} importer={!lancamento?.id ? <div className="space-y-4">
+      <button type="button" className="cms-button" onClick={()=>setShowImport(v=>!v)}>{showImport ? "Recolher importação do book" : "Importar book em PDF"}</button>
+      <div hidden={!showImport}><LancamentoBookImport onBusy={setImportBusy} onReady={value=>{setDraft(value);setVersion(v=>v+1);}} onMedia={media=>setDraft(current=>({...current,...media}))}/></div>
+      {importBusy && <p role="status" className="cms-alert">Aguarde o processamento e aplique a seleção de imagens antes de salvar.</p>}
+    </div> : undefined} importBusy={importBusy} importVersion={version}/>
+  </div>;
 }
 
 function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: LancamentoFormData) => void; onMedia: (media: BookMedia) => void; onBusy: (busy: boolean) => void }) {

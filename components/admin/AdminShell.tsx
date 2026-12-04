@@ -1,0 +1,30 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutDashboard, Building2, Images, Layers, Settings, ExternalLink, LogOut } from "lucide-react";
+import { logoutAction } from "@/app/admin/actions";
+
+export function AdminShell({ user, children, readOnly=false }: { user: { email: string; role: string } | null; children: React.ReactNode; readOnly?:boolean }) {
+  const path = usePathname();
+  if (path.endsWith("/preview")) return children;
+  const links = [
+    { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
+    { href: "/admin/lancamentos", label: "Lançamentos", icon: Building2 },
+    { href: "/admin/banners", label: "Banners", icon: Images },
+    { href: "/admin/conteudo", label: "Conteúdo", icon: Layers },
+    ...(user?.role === "admin" ? [{ href: "/admin/configuracoes", label: "Configurações", icon: Settings }] : []),
+  ];
+  return <div className="admin-cms" onSubmitCapture={event=>{if(readOnly && !(event.target as HTMLFormElement).closest('.cms-user-menu'))event.preventDefault();}}>
+    {user && <header className="cms-header">
+      <Link href="/admin" aria-label="Inglaterra Premium — visão geral"><img src="/images/logo-navy.png" alt="Inglaterra Premium" width="158" height="48" className="cms-logo" /></Link>
+      <nav aria-label="Navegação administrativa">{links.map(({ href, label, icon: Icon }) => {
+        const active = href === "/admin" ? path === href : path.startsWith(href) || (href.endsWith("configuracoes") && path.startsWith("/admin/usuarios"));
+        return <Link key={href} href={href} aria-current={active ? "page" : undefined}><Icon size={18} aria-hidden="true" />{label}</Link>;
+      })}</nav>
+      <details className="cms-user"><summary title={user.email}>{user.email.split("@")[0]}<span className="cms-muted">{user.role === "admin" ? "Administrador" : "Editor"}</span></summary>
+        <div className="cms-user-menu"><p>{user.email}</p><Link href="/" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Abrir site</Link><form action={logoutAction}><button type="submit"><LogOut size={16} /> Sair</button></form></div>
+      </details>
+    </header>}
+    <div className="cms-workspace">{readOnly&&<p className="cms-feedback" role="status">Ambiente de revisão: você pode conferir a interface e as prévias locais. Salvamento, publicação, convites e envios externos permanecem bloqueados.</p>}{children}</div>
+  </div>;
+}

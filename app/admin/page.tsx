@@ -1,69 +1,32 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Building2, Plus, Images, Layers, Users, ArrowUpRight } from "lucide-react";
 import { getCurrentAdminUser } from "@/lib/admin/auth";
-import { logoutAction } from "./actions";
-
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Admin | Inglaterra Premium",
-};
-
-export default async function AdminPage() {
-  const user = await getCurrentAdminUser();
-  if (!user) redirect("/admin/login");
-
-  return (
-    <main className="site-container min-h-screen bg-offwhite py-24 text-navy">
-      <section className="mx-auto max-w-3xl border border-navy/10 bg-white p-6 md:p-8">
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-navy/10 pb-6 md:flex-row md:items-start">
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-terra">
-              Painel Admin
-            </p>
-            <h1 className="text-2xl font-light">Inglaterra Premium</h1>
-            <p className="mt-2 text-sm text-sand">
-              {user.email} · {user.role}
-            </p>
-          </div>
-          <form action={logoutAction}>
-            <button
-              className="border border-navy/20 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-navy transition hover:border-terra hover:text-terra"
-              type="submit"
-            >
-              Sair
-            </button>
-          </form>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Link className="border border-navy/10 bg-offwhite p-5 transition hover:border-terra" href="/admin/lancamentos"><h2 className="mb-2 text-sm font-semibold">Landing pages de lançamentos</h2><p className="text-sm leading-relaxed text-sand">Importar book, revisar o conteúdo e publicar no site.</p></Link>
-          <Link className="border border-navy/10 bg-offwhite p-5 transition hover:border-terra" href="/admin/banners">
-            <h2 className="mb-2 text-sm font-semibold">Banners da Home</h2>
-            <p className="text-sm leading-relaxed text-sand">Gerenciar imagens, links e ordem de exibição.</p>
-          </Link>
-          <div className="border border-navy/10 bg-offwhite p-5">
-            <h2 className="mb-2 text-sm font-semibold">Conteúdo</h2>
-            <p className="text-sm leading-relaxed text-sand">
-              Imóveis, condomínios, bairros e Instagram são
-              gerenciados pelo Sanity Studio, não por este painel.
-            </p>
-          </div>
-          {user.role === "admin" && <Link className="border border-navy/10 bg-offwhite p-5" href="/admin/diagnostico-conexao" prefetch={false}>Diagnóstico de conexão (somente leitura)</Link>}
-          {user.role === "admin" ? (
-            <Link
-              className="border border-navy/10 bg-offwhite p-5 transition hover:border-terra"
-              href="/admin/usuarios"
-            >
-              <h2 className="mb-2 text-sm font-semibold">Usuários</h2>
-              <p className="text-sm leading-relaxed text-sand">
-                Gerenciar convites e papéis do painel.
-              </p>
-            </Link>
-          ) : null}
-        </div>
-      </section>
-    </main>
-  );
+import { getPool } from "@/lib/db";
+import { listBanners } from "@/lib/admin/banners";
+import { getAdminLaunchBanners } from "@/lib/admin/launch-banners";
+export const dynamic="force-dynamic";
+export default async function Dashboard() {
+  const user=await getCurrentAdminUser();if(!user)redirect("/admin/login");
+  const results=await Promise.allSettled([
+    getPool().query("select count(*) filter(where ativo) as published, count(*) filter(where not ativo) as drafts from lancamento_lps"),
+    listBanners(true),getAdminLaunchBanners()
+  ]);
+  const [l,b,a]=results;
+  const metrics=[
+    ["LPs publicadas",l.status==="fulfilled"?l.value.rows[0].published:null],
+    ["LPs em rascunho",l.status==="fulfilled"?l.value.rows[0].drafts:null],
+    ["Banners manuais ativos",b.status==="fulfilled"?b.value.length:null],
+    ["Banners automáticos",a.status==="fulfilled"?a.value.length:null],
+  ];
+  const links=[
+    {href:"/admin/lancamentos",title:"Gerenciar lançamentos",text:"Edite, revise e publique suas landing pages.",icon:Building2},
+    {href:"/admin/lancamentos/novo",title:"Criar landing page",text:"Comece com um book ou preencha manualmente.",icon:Plus},
+    {href:"/admin/banners",title:"Gerenciar banners",text:"Organize os destaques da página inicial.",icon:Images},
+    {href:"/admin/conteudo",title:"Conteúdo e Sanity Studio",text:"Acesse os conteúdos gerenciados externamente.",icon:Layers},
+    ...(user.role==="admin"?[{href:"/admin/usuarios",title:"Gerenciar usuários",text:"Consulte os acessos, convites e papéis.",icon:Users}]:[])
+  ];
+  return <><div className="cms-page-head"><div><h1 className="cms-title">Visão geral</h1><p className="cms-muted">Sua central de gerenciamento de conteúdo.</p></div><Link href="/" target="_blank" className="cms-button">Abrir site <ArrowUpRight size={18}/></Link></div>
+    <div className="cms-metrics">{metrics.map(([label,value])=><div className="cms-panel cms-metric" key={label}><p className="cms-muted">{label}</p><strong>{value??"—"}</strong>{value===null&&<p className="text-sm cms-muted">Consulta indisponível</p>}</div>)}</div>
+    <h2 className="text-xl font-medium mb-4">Acesso rápido</h2><div className="cms-grid">{links.map(({href,title,text,icon:Icon})=><Link className="cms-panel cms-shortcut" href={href} key={href}><Icon size={28}/><div><h2>{title}</h2><p>{text}</p></div></Link>)}</div></>;
 }

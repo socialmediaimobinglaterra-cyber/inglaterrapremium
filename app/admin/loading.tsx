@@ -1,0 +1,1 @@
+export default function Loading() { return <div role="status" aria-label="Carregando painel"><p className="cms-muted mb-6">Carregando…</p><div className="cms-grid">{[0,1,2,3].map(i=><div className="cms-skeleton" key={i}/>)}</div></div>; }
