@@ -30,6 +30,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
   const [mediaDirty,setMediaDirty]=useState(false);
+  const feedback = useRef<HTMLDivElement>(null);
   useEffect(()=>{onBusy(busy || mediaDirty);},[busy,mediaDirty,onBusy]);
   useEffect(()=>()=>{ void pdf.current?.destroy(); },[]);
 
@@ -92,7 +93,7 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
     finally{setBusy(false);}
   }
   async function prepare(source=draft, images=candidates, coverPage=cover) {
-    if(!source)return;
+    if(!source){setError("As informações do PDF ainda não estão disponíveis. Aguarde a análise ou preencha o cadastro manualmente.");return;}
     const selected=images.filter(c=>c.selected);
     if(selected.length>20){setError("Selecione até 20 imagens.");return;}
     if(selected.length && !selected.some(c=>c.page===coverPage)){setError("Escolha a capa entre as imagens selecionadas.");return;}
@@ -115,7 +116,9 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
       }
       onMedia({capa:gallery.find(i=>i.page===coverPage) ?? null,galeria:gallery});
       setMediaDirty(false);
-      setMessage("Rascunho preenchido com dados, fotos e capa sugerida. Revise os campos abaixo e salve. Você pode alterar a seleção e os ambientes antes de publicar.");
+      setMessage(selected.length
+        ? `${selected.length} imagens aplicadas à capa e à galeria. O formulário abaixo está liberado para revisão e salvamento.`
+        : "Nenhuma imagem selecionada. O formulário abaixo está liberado; selecione fotos marcando ‘Usar página’ ou adicione uma capa manualmente antes de publicar.");
     }catch(e){setError(e instanceof Error?e.message:"Falha ao preparar rascunho.");}finally{setBusy(false);}
   }
   return <section className="mb-8 space-y-4 border border-navy/15 bg-offwhite p-4">
@@ -136,7 +139,15 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
       {!candidates.length&&<p className="text-sm">Nenhuma imagem de página inteira identificada. Você pode preencher o rascunho e adicionar fotos manualmente.</p>}
       <p className="text-sm">Até 20 fotos são sugeridas. Páginas sem legenda ficam com o ambiente em branco; você pode completar a descrição. Confira a capa e desmarque imagens que não queira usar.</p>
       {mediaDirty&&<p role="status" className="text-sm text-terra">Aplique as alterações de imagens para liberar o formulário. Seus textos editados serão preservados.</p>}
-      <button type="button" disabled={busy} onClick={()=>void prepare()} className="bg-terra px-5 py-3 text-sm text-white disabled:opacity-50">Aplicar seleção de imagens</button>
+      <div ref={feedback} className="space-y-3 border-t border-navy/15 pt-4">
+        <p className="text-sm font-medium">{candidates.filter(item=>item.selected).length} de até 20 imagens selecionadas</p>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={()=>{
+          feedback.current?.scrollIntoView({block:"nearest",behavior:"instant"});
+          void prepare();
+        }} className="bg-terra px-5 py-3 text-sm text-white disabled:opacity-50">{busy ? "Preparando imagens…" : "Aplicar seleção de imagens"}</button>
+        {message && <p role="status" className="border border-navy/15 bg-white p-3 text-sm">{message}</p>}
+        {error && <p role="alert" className="border border-terra/30 bg-terra/5 p-3 text-sm text-terra">{error}</p>}
+      </div>
     </>}
   </section>;
 }
