@@ -39,7 +39,9 @@ function LancamentoBookImport({ onReady, onMedia, onBusy }: { onReady: (draft: L
     const base = page.getViewport({scale:1});
     const viewport = page.getViewport({scale:Math.min(width/base.width,1600/base.height)});
     const canvas=document.createElement("canvas"); canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    await page.render({canvas,canvasContext:canvas.getContext("2d")!,viewport}).promise;
+    // PDF.js display rendering waits for requestAnimationFrame, which stops in
+    // hidden tabs. Batch/print rendering uses promises and does not open a print UI.
+    await page.render({canvas,canvasContext:canvas.getContext("2d")!,viewport,intent:"print"}).promise;
     return canvas;
   }
   async function readBook(file?: File) {
