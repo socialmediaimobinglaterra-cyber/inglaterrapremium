@@ -180,7 +180,17 @@ function ImageAlignmentGrid({
 }
 
 export function LancamentoForm({ lancamento }: { lancamento?: LancamentoFormData | null }) {
-  const [formState, formAction, pending] = useActionState(saveLancamentoAction, {});
+  const [formState, formAction, pending] = useActionState(async (previous: { error?: string }, data: FormData) => {
+    // React can reset native file inputs after a server validation response.
+    // Submit the files still displayed in the editor, including on a retry.
+    if (selectedCover) data.set("capa", selectedCover.file);
+    if (selectedBuilderLogo) data.set("construtora_logo", selectedBuilderLogo.file);
+    data.delete("galeria");
+    for (const image of selectedImages) data.append("galeria", image.file);
+    data.set("capa_existente", capaExistente);
+    data.set("galeria_existente", galeriaExistente);
+    return saveLancamentoAction(previous, data);
+  }, {});
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [nome, setNome] = useState(lancamento?.nome ?? "");
   const [slug, setSlug] = useState(lancamento?.slug ?? "");

@@ -109,6 +109,15 @@ function parseGalleryLines(value: string | null, nome: string): GalleryItem[] {
 }
 
 function parseCover(value: string | null, nome: string): GalleryItem | null {
+  if (value) {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && !Array.isArray(parsed) && typeof parsed === "object") {
+        const [cover] = parseGalleryLines(JSON.stringify([parsed]), nome);
+        return cover ?? null;
+      }
+    } catch { /* Preserve support for the legacy URL | description format. */ }
+  }
   const [cover] = parseGalleryLines(value, nome);
   return cover ?? null;
 }

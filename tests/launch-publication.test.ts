@@ -44,6 +44,14 @@ test("publication still requires editorial review; draft does not", async () => 
   await assert.rejects(a.save({}, form("draft", false)), /redirect:/);
   assert.equal(a.saved[0][8], false);
 });
+test("saved covers are accepted as either an object or a one-item array", async () => {
+  for (const cover of [{ url: "/api/blob-image?url=fixture" }, [{ url: "/api/blob-image?url=fixture" }]]) {
+    const a = action(); const data = form("publish");
+    data.set("capa_existente", JSON.stringify(cover));
+    await assert.rejects(a.save({}, data), /redirect:/);
+    assert.equal(a.saved[0][8], true);
+  }
+});
 test("card publishes only the saved id and reports unsuccessful or unauthenticated publication", async () => {
   const data = form("publish"); data.set("id", "saved-id"); data.set("nome", "Do not overwrite");
   const success = action({ published: true });
