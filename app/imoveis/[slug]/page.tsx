@@ -356,18 +356,38 @@ export default async function ImovelPage({ params, searchParams }: PageProps) {
             <CondominiumFee value={imovel.precoCondominio} />
           </div>
 
-          <div className="mb-8 grid grid-cols-4 gap-2 md:mb-11 md:gap-4">
+          <div className="mb-8 grid auto-rows-fr grid-cols-2 gap-2 md:mb-11 md:gap-4 xl:grid-cols-4">
             {[
-              { value: area(imovel.area ?? imovel.areaTotal), label: "Área privativa" },
-              { value: imovel.suites ?? "—", label: "Suítes" },
-              { value: imovel.vagas ?? "—", label: "Vagas" },
-              { value: imovel.banheiros ?? "—", label: "Banheiros" },
+              { value: area(imovel.area ?? imovel.areaTotal), label: "Área privativa", icon: "area-privativa.png" },
+              {
+                value: `${imovel.dormitorios ?? "—"} ${imovel.dormitorios === 1 ? "quarto" : "quartos"}`,
+                label: "Quartos",
+                icon: "suites.png",
+                inlineLabel: true,
+                complement: imovel.suites != null && imovel.suites > 0
+                  ? `sendo ${imovel.suites} ${imovel.suites === 1 ? "suíte" : "suítes"}`
+                  : null,
+              },
+              { value: imovel.vagas ?? "—", label: imovel.vagas === 1 ? "Vaga" : "Vagas", icon: "vagas.png" },
+              { value: imovel.banheiros ?? "—", label: imovel.banheiros === 1 ? "Banheiro" : "Banheiros", icon: "banheiros.png" },
             ].map((fact) => (
-              <div className="bg-white px-2 py-3.5 text-center md:px-4 md:py-5" key={fact.label}>
-                <p className="mb-1 text-lg font-light text-navy md:text-2xl">{fact.value}</p>
-                <p className="text-caption uppercase tracking-[0.05em] text-navy md:text-caption">
-                  {fact.label}
-                </p>
+              <div className="flex flex-col items-center bg-white px-2 py-3.5 text-center md:px-3 md:py-5" key={fact.label}>
+                <Image
+                  alt=""
+                  className="mb-3 h-7 w-7 shrink-0 object-contain"
+                  height={28}
+                  width={28}
+                  src={`/images/property-features/${fact.icon}`}
+                  unoptimized
+                />
+                <p className="text-lg font-light leading-7 text-navy xl:text-xl">{fact.value}</p>
+                {fact.inlineLabel ? (
+                  fact.complement ? <p className="mt-1 text-xs font-normal leading-4 text-sand">{fact.complement}</p> : null
+                ) : (
+                  <p className="mt-1 text-[10px] uppercase leading-4 tracking-[0.05em] text-navy">
+                    {fact.label}
+                  </p>
+                )}
               </div>
             ))}
           </div>
