@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { googleAnalyticsConfig } from "../lib/google-analytics-config";
-import { publicAnalyticsPath, safeAnalyticsLocation, setAnalyticsActive, trackGoogleEvent } from "../lib/google-analytics-client";
+import { analyticsHostnameMatches, publicAnalyticsPath, safeAnalyticsLocation, setAnalyticsActive, trackGoogleEvent } from "../lib/google-analytics-client";
+
+test("the official www redirect is accepted, unrelated and preview hosts are excluded", () => {
+  assert.equal(analyticsHostnameMatches("inglaterrapremium.com", "www.inglaterrapremium.com"), true);
+  assert.equal(analyticsHostnameMatches("www.inglaterrapremium.com", "www.inglaterrapremium.com"), true);
+  assert.equal(analyticsHostnameMatches("admin.inglaterrapremium.com", "www.inglaterrapremium.com"), false);
+  assert.equal(analyticsHostnameMatches("inglaterrapremium.vercel.app", "www.inglaterrapremium.com"), false);
+  assert.equal(analyticsHostnameMatches("evil-inglaterrapremium.com", "www.inglaterrapremium.com"), false);
+});
 
 test("GA requires production, explicit activation, valid measurement ID and exact hostname", () => {
   const env = { VERCEL_ENV: "production", GOOGLE_ANALYTICS_ENABLED: "true", GOOGLE_ANALYTICS_ID: "G-TEST123", GOOGLE_ANALYTICS_HOSTNAME: "premium.example.com" };

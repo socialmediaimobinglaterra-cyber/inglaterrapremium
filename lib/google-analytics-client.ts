@@ -27,6 +27,10 @@ export function readAnalyticsConsent(): AnalyticsConsent | null {
 
 export function setAnalyticsActive(value: boolean) { active = value; }
 
+export function analyticsHostnameMatches(actual: string, configured: string) {
+  return actual.toLowerCase().replace(/^www\./, "") === configured.toLowerCase().replace(/^www\./, "");
+}
+
 export function safeAnalyticsLocation(href: string) {
   const url = new URL(href);
   const clean = new URL(url.pathname, url.origin);

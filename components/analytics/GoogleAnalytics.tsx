@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CONSENT_KEY, CONSENT_CHANGED, publicAnalyticsPath, readAnalyticsConsent, safeAnalyticsLocation, setAnalyticsActive, trackGoogleEvent, type AnalyticsConsent } from "@/lib/google-analytics-client";
+import { CONSENT_KEY, CONSENT_CHANGED, analyticsHostnameMatches, publicAnalyticsPath, readAnalyticsConsent, safeAnalyticsLocation, setAnalyticsActive, trackGoogleEvent, type AnalyticsConsent } from "@/lib/google-analytics-client";
 
 export function GoogleAnalytics({ measurementId, hostname }: { measurementId: string; hostname: string }) {
   const pathname = usePathname();
@@ -27,7 +27,7 @@ export function GoogleAnalytics({ measurementId, hostname }: { measurementId: st
   }, []);
 
   useEffect(() => {
-    const enabled = eligible && consent === "granted" && window.location.hostname === hostname;
+    const enabled = eligible && consent === "granted" && analyticsHostnameMatches(window.location.hostname, hostname);
     setAnalyticsActive(enabled);
     if (!enabled) return;
     if (!initialized.current) {
