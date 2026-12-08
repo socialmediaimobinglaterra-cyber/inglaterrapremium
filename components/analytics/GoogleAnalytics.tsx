@@ -99,12 +99,12 @@ export function GoogleAnalytics({ measurementId, hostname }: { measurementId: st
   }
 
   if (!loaded || !eligible || (consent !== null && !open)) return null;
-  return <section aria-label="Preferências de medição" className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl border border-navy/20 bg-offwhite p-5 text-navy shadow-lg md:p-6">
+  return <section aria-label="Preferências de cookies" className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl border border-navy/20 bg-offwhite p-5 text-navy shadow-lg md:p-6">
     <p className="text-lg font-light">Sua privacidade</p>
     <p className="mt-2 text-sm leading-relaxed">Com sua permissão, usamos Google Analytics e Microsoft Clarity para entender a navegação e melhorar o site. Você pode recusar ou alterar sua escolha em “Preferências de cookies” no rodapé. Isso não impede buscas ou contatos. <a href="/politica-de-privacidade" className="underline">Política de Privacidade</a>.</p>
     <div className="mt-4 flex flex-wrap gap-3">
-      <button type="button" className="border border-navy px-5 py-3 text-sm" onClick={() => choose("denied")}>Recusar medição</button>
-      <button type="button" className="border border-navy bg-navy px-5 py-3 text-sm text-white" onClick={() => choose("granted")}>Aceitar medição</button>
+      <button type="button" className="border border-navy px-5 py-3 text-sm" onClick={() => choose("denied")}>Recusar cookies</button>
+      <button type="button" className="border border-navy bg-navy px-5 py-3 text-sm text-white" onClick={() => choose("granted")}>Aceitar cookies</button>
     </div>
   </section>;
 }
