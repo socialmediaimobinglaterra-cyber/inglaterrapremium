@@ -1,4 +1,5 @@
 "use client";
+import { trackGoogleEvent } from "@/lib/google-analytics-client";
 import { PreferenceLinks } from "@/components/analytics/PreferenceLinks";
 import { getVisitAttribution } from "@/lib/lead-attribution";
 import { useRef, useState } from "react";
@@ -14,6 +15,7 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
   const [success, setSuccess] = useState("");
   const [continuation, setContinuation] = useState<string | null>(null);
   const submitting = useRef(false);
+  const analyticsAction = useRef({ signature: "", id: "" });
   const target = propertyWhatsappTarget(whatsappHref);
   if (!target || !whatsappHref) return <PropertyContactButton imovelId={imovelId} />;
   const inputClass = "w-full border border-white/20 bg-white/10 px-3.5 py-3 text-copy text-white outline-none placeholder:text-white/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terra-light";
@@ -22,6 +24,8 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
     if (submitting.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const signature = JSON.stringify(Array.from(data.entries()));
+    if (analyticsAction.current.signature !== signature) analyticsAction.current = { signature, id: crypto.randomUUID() };
     const contact = { name: String(data.get("name") ?? ""), phone: String(data.get("phone") ?? ""), message: String(data.get("message") ?? "") };
     if (!brazilianPhone(contact.phone)) {
       setError("Informe um WhatsApp válido com DDD.");
@@ -38,6 +42,7 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
     setContinuation(href);
     // Open synchronously from the user gesture; waiting for RD can trigger popup blockers.
     recordPropertyContactClick(imovelId, true);
+    trackGoogleEvent("click_whatsapp", { property_id: imovelId });
     window.open(href, "_blank", "noopener,noreferrer");
     try {
       if (!String(data.get("email") ?? "").trim()) { setSuccess("Continue o atendimento pelo WhatsApp."); return; }
@@ -46,7 +51,10 @@ export function PropertyContactForm({ imovelId, whatsappHref, context, slug, foc
         body: JSON.stringify({ ...contact, email: data.get("email"), consent: true, slug, foco: data.get("foco") || foco, attribution: getVisitAttribution() }),
       });
       const body = await response.json().catch(() => null);
-      if (response.status === 200 && body?.ok === true) setSuccess("Cadastro realizado. Conclua a conversa no WhatsApp.");
+      if (response.status === 200 && body?.ok === true) {
+        trackGoogleEvent("generate_lead", { source: "imovel", journey: String(data.get("foco") || foco || "nao_informado"), property_id: imovelId }, analyticsAction.current.id);
+        setSuccess("Cadastro realizado. Conclua a conversa no WhatsApp.");
+      }
       else setError(typeof body?.message === "string" ? body.message : "Não foi possível confirmar o cadastro. Você pode continuar pelo WhatsApp.");
     } catch {
       setError("Não foi possível confirmar o cadastro. Você pode continuar pelo WhatsApp.");

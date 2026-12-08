@@ -1,4 +1,5 @@
 "use client";
+import { trackGoogleEvent } from "@/lib/google-analytics-client";
 
 import { useEffect, useRef, useState } from "react";
 import type { ImovelSearchFilters } from "@/lib/queries/imoveis";
@@ -42,6 +43,7 @@ export function SaveSearchDialog({ filters, onClose }: { filters: ImovelSearchFi
         });
         const result = await response.json();
         const confirmed = response.ok && result.ok === true;
+        if (confirmed) trackGoogleEvent("generate_lead", { source: "busca_salva", journey: filters.negocio === "Alugar" ? "locacao" : "compra" });
         setSent(confirmed);
         setMessage(confirmed ? "Sua busca foi enviada com sucesso!" : result.message || "Não foi possível confirmar o envio.");
         setReference(confirmed ? "" : result.reference || "");

@@ -1,4 +1,5 @@
 "use client";
+import { trackGoogleEvent } from "@/lib/google-analytics-client";
 
 import { useRef, useState, type FormEvent } from "react";
 
@@ -11,6 +12,7 @@ export function BtsContactForm() {
   const [state, setState] = useState<SubmitState>({ status: "idle", message: "" });
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
+  const analyticsAction = useRef({ signature: "", id: "" });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,6 +23,8 @@ export function BtsContactForm() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    const signature = JSON.stringify(Array.from(formData.entries()));
+    if (analyticsAction.current.signature !== signature) analyticsAction.current = { signature, id: crypto.randomUUID() };
 
     try {
       const response = await fetch("/api/bts/contact", {
@@ -35,6 +39,7 @@ export function BtsContactForm() {
         throw new Error(data?.message ?? "Não foi possível enviar sua mensagem.");
       }
 
+      trackGoogleEvent("generate_lead", { journey: "bts", source: "bts" }, analyticsAction.current.id);
       form.reset();
       setState({
         status: "success",

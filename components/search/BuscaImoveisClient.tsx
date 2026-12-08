@@ -1,4 +1,5 @@
 "use client";
+import { trackGoogleEvent } from "@/lib/google-analytics-client";
 
 import { CondominiumFee } from "@/components/ui/CondominiumFee";
 import Image from "next/image";
@@ -261,6 +262,11 @@ export function BuscaImoveisClient({
     const data = await response.json();
     if (sequence !== requestSequence.current) return false;
     if (!response.ok || !data.ok) throw new Error("search_failed");
+    if (!crmPreview && !options.append) {
+      const context = { business_type: filters.negocio ?? undefined, result_count: Number(data.total) };
+      trackGoogleEvent("property_search", context);
+      if (data.total === 0) trackGoogleEvent("search_no_results", context);
+    }
     const nextImoveis: ImovelSearchResult[] = Array.isArray(data.imoveis) ? data.imoveis : [];
     setImoveis(current => Array.from(new Map((options.append ? [...current, ...nextImoveis] : nextImoveis).map(item => [item.slug, item])).values()));
     setTotal(data.total);
@@ -325,6 +331,7 @@ export function BuscaImoveisClient({
       }
       const filters: ImovelSearchFilters = { ...data.filters, order: previous.order, mapSelection: previous.mapSelection };
       if (!await runSearch(filters)) return;
+      if (!crmPreview) trackGoogleEvent("ai_search_used");
       saveFilters(filters);
       setHasAiSearched(true);
       const naoInterpretado = Array.isArray(data.naoInterpretado) ? data.naoInterpretado.filter((v: unknown): v is string => typeof v === "string") : [];

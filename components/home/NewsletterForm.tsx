@@ -1,4 +1,5 @@
 "use client";
+import { trackGoogleEvent } from "@/lib/google-analytics-client";
 
 import { useRef, useState, type FormEvent } from "react";
 import { NEWSLETTER_CONSENT } from "@/lib/newsletter";
@@ -6,6 +7,7 @@ import { getVisitAttribution } from "@/lib/lead-attribution";
 
 export function NewsletterForm() {
   const submitting = useRef(false);
+  const analyticsAction = useRef({ signature: "", id: "" });
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -14,6 +16,8 @@ export function NewsletterForm() {
     if (submitting.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const signature = JSON.stringify(Array.from(data.entries()));
+    if (analyticsAction.current.signature !== signature) analyticsAction.current = { signature, id: crypto.randomUUID() };
     submitting.current = true;
     setPending(true);
     setResult(null);
@@ -25,7 +29,7 @@ export function NewsletterForm() {
       const body = await response.json().catch(() => null);
       const ok = response.status === 200 && body?.ok === true;
       setResult({ ok, message: typeof body?.message === "string" ? body.message : "Não foi possível confirmar o cadastro. Tente novamente mais tarde." });
-      if (ok) form.reset();
+      if (ok) { trackGoogleEvent("newsletter_subscribe", { journey: "newsletter", source: "home" }, analyticsAction.current.id); form.reset(); }
     } catch {
       setResult({ ok: false, message: "Não foi possível confirmar o cadastro. Verifique sua conexão e tente novamente." });
     } finally {

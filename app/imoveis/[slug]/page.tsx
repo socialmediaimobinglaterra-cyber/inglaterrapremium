@@ -303,7 +303,7 @@ export default async function ImovelPage({ params, searchParams }: PageProps) {
   const contactWhatsappHref = whatsappHref(imovel, foco);
 
   return (
-    <main className="bg-offwhite text-navy">
+    <main className="bg-offwhite text-navy" data-analytics-property={imovel.id} data-analytics-neighborhood={imovel.bairro} data-analytics-type={imovel.tipo}>
       <script
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(imovel, foco)).replace(/</g, "\\u003c") }}
         type="application/ld+json"

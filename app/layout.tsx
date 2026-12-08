@@ -1,3 +1,5 @@
+import { CookiePreferences, GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { googleAnalyticsConfig } from "@/lib/google-analytics-config";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { DM_Sans } from "next/font/google";
@@ -69,10 +71,11 @@ export default async function RootLayout({
   const isAdmin = requestHeaders.get("x-inglaterra-admin-path") === "1";
   const isCrmPreview = requestHeaders.get("x-inglaterra-crm-preview") === "1";
 
+  const googleAnalytics = googleAnalyticsConfig();
   return (
     <html lang="pt-BR" className={dmSans.variable}>
       <head>
-        {isAdmin || isCrmPreview ? null : (
+        {isAdmin || isCrmPreview || googleAnalytics ? null : (
           <script
             id="microsoft-clarity"
             type="text/javascript"
@@ -95,6 +98,10 @@ export default async function RootLayout({
         {isAdmin || isCrmPreview ? null : <LeadAttributionCapture />}
         {children}
         {isAdmin || isCrmPreview ? null : <Footer />}
+        {!isAdmin && !isCrmPreview && googleAnalytics ? <>
+          <div className="bg-navy px-6 pb-5 text-center text-white"><CookiePreferences /></div>
+          <GoogleAnalytics {...googleAnalytics} />
+        </> : null}
         {isCrmPreview ? null : <Analytics />}
       </body>
     </html>

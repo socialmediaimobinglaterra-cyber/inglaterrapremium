@@ -1,4 +1,5 @@
 "use client";
+import { trackGoogleEvent } from "@/lib/google-analytics-client";
 import { useRef, useState, type ReactNode } from "react";
 import { getVisitAttribution } from "@/lib/lead-attribution";
 import { brazilianPhone } from "@/lib/property-contact";
@@ -38,6 +39,7 @@ export function LaunchLeadDialog({ nome, slug, preview, children }: { nome: stri
           });
           const result = await response.json();
           if (response.status !== 200 || result.ok !== true) { setError(result.message || "Não foi possível confirmar o cadastro."); return; }
+          trackGoogleEvent("generate_lead", { source: "lancamento", journey: "compra" });
           const destination = new URL(result.whatsapp);
           if (destination.origin !== "https://wa.me" || destination.pathname !== "/5543967271660") throw new Error("destination");
           setWhatsapp(destination.toString()); window.location.assign(destination.toString());
