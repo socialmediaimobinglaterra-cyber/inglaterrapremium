@@ -380,7 +380,7 @@ export function BuscaImoveisClient({
       </p>
 
       <div className="border-y border-navy/10">
-        <fieldset disabled={busy} aria-label="Filtros rápidos" aria-busy={busy} className="site-container min-w-0 py-5">
+        <fieldset id="filtros" disabled={busy} aria-label="Filtros rápidos" aria-busy={busy} className="site-container min-w-0 scroll-mt-24 py-5">
           <p className="mb-3 text-xs font-medium text-navy/65">Filtros rápidos</p>
           <div className="grid min-w-0 grid-cols-2 items-center gap-3 md:grid-cols-4 md:gap-4 xl:grid-cols-[minmax(120px,1fr)_minmax(110px,0.8fr)_minmax(170px,1.4fr)_minmax(160px,1.2fr)_auto]">
           <PillSelect label="Tipo" onChange={onTipoChange} options={tipoOptions} value={tipo} />
