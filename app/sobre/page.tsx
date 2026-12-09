@@ -83,7 +83,7 @@ export default function SobrePage() {
         </div>
       </section>
 
-      <section className="site-container pb-[120px] md:pb-[160px]">
+      <section id="diretoria" className="site-container scroll-mt-24 pb-[120px] md:pb-[160px]">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
           {unidades.map((unidade) => (
             <article
